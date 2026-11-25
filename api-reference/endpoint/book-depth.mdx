@@ -1,0 +1,42 @@
+---
+title: 'Get onchain book depth'
+openapi: 'GET /book-depth'
+---
+
+Returns what a take on the series' [onchain book](/onchain-book) would fill right now, on each side, at a ladder of sizes. The venue reads it with the book's own `quote()`, so `avg_price` and `fee` are what a `take` of that size would pay at that block.
+
+Futures liquidity is on the onchain books, not on the matcher. [`GET /book`](/api-reference/endpoint/book) shows the matcher's resting orders only.
+
+## Sizes
+
+Each side quotes 0.001, 0.1, 0.25, 0.5, 1, 2, 5 and 10 contracts. `asks` is a buy of each size, `bids` a sell.
+
+| Field | Meaning |
+| --- | --- |
+| `contracts` | The size quoted. |
+| `filled` | How much of it the book fills now. Less than `contracts` when the makers' curves run out. |
+| `avg_price` | Average price, USDC per unit of the base. Absent when nothing fills. |
+| `fee` | The taker fee, in USDC. Absent when nothing fills. |
+
+`book` and `market_id` are what you put in a take.
+
+```json
+{
+  "market": "cNGN-30NOV26",
+  "book": "0x5a35f149005ce74b874f7cf07cc2618bfa4f8bd4",
+  "market_id": 1,
+  "bids": [{ "contracts": "1", "filled": "1", "avg_price": "0.00068", "fee": "1.02" }],
+  "asks": [{ "contracts": "1", "filled": "1", "avg_price": "0.00069", "fee": "1.035" }],
+  "read_at": 1795600000
+}
+```
+
+The response is cached for 5 seconds. Quote again on chain with `quote()` before a large take.
+
+## Errors
+
+| Status | Meaning |
+| --- | --- |
+| `400` | `unknown_market`: the request names no listed market. |
+| `404` | No onchain book serves this market. |
+| `503` | The book could not be read. Retry shortly. |

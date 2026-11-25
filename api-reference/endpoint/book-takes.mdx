@@ -1,0 +1,74 @@
+---
+title: 'Create a book take'
+openapi: 'POST /book-takes'
+---
+
+Takes from an [onchain book](/onchain-book) for a subaccount held by Matching, with one signed `Action`. The venue submits it through the `BookTakeModule` and pays the gas. The fill and the fee land on your subaccount, as with a take you send yourself.
+
+Use it when your account is deposited in Matching. An account you hold yourself takes by calling the book directly.
+
+## Signing the action
+
+Sign an [`Action`](/signing) against the `Matching` domain:
+
+| Field | Value |
+| --- | --- |
+| `subaccountId` | the subaccount, with you as its recorded owner. It is the taker. |
+| `nonce` | any unused `uint256`, per owner and module |
+| `module` | `0x1D1FcAa8C1677dF51dda4F26bc391B91b98dEBE3` |
+| `data` | `abi.encode(BookTakeData)` |
+| `expiry` | unix seconds, at most one hour ahead |
+| `owner` | your address |
+| `signer` | same as `owner` |
+
+`BookTakeData` is the book's [`TakeOrder`](/onchain-book#how-a-take-works) without the taker, which is always the action's subaccount:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `book` | `address` | `0x5a35f149005Ce74b874F7Cf07CC2618BFA4F8Bd4` (cNGN) or `0x83C5741a24d57189379E1215F7A22d9f048E89d5` (EURC). No other book is accepted. |
+| `marketId` | `uint256` | The series' market id on the book, from [`GET /book-depth`](/api-reference/endpoint/book-depth). |
+| `isBuy` | `bool` | `true` to buy, `false` to sell. |
+| `amount` | `uint256` | Position units: 1e18 is one contract. Rounded down to lots of 1e15. |
+| `limitPrice` | `uint256` | The worst price you accept, USDC per unit of the base, 18 decimals. |
+| `minFill` | `uint256` | The take reverts below this fill. Set it to `amount` for all or nothing. |
+| `maxFee` | `uint256` | The most the take may charge, USDC, 18 decimals. [Set it from `limitPrice`](/onchain-book#the-fee), never `0`. |
+| `deadline` | `uint64` | Unix seconds. The take reverts after it. |
+| `maxLevels` | `uint16` | The most price levels to walk, `255` at most. |
+| `reduceOnly` | `bool` | Only reduce the position: the take must oppose it and is cut to its size. |
+
+Self-trades always abort. Send the fields as strings, with `data` as hex:
+
+```json
+{
+  "action": {
+    "subaccount_id": "19",
+    "nonce": "7328734720000001",
+    "module": "0x1D1FcAa8C1677dF51dda4F26bc391B91b98dEBE3",
+    "data": "0x…",
+    "expiry": "1795600600",
+    "owner": "0xYourAddress",
+    "signer": "0xYourAddress"
+  },
+  "signature": "0x…"
+}
+```
+
+## Errors
+
+| Status | Meaning |
+| --- | --- |
+| `400` | Invalid request, a book the venue does not trade, or Matching does not hold the subaccount. |
+| `401` | The signature does not authorize the action. |
+| `403` | Matching does not record `owner` as the subaccount's owner. |
+| `422` | The simulation reverted. `revert` names it, such as `OB_BelowMinFill`, `OB_FeeTooHigh` or `BTM_NotReducing`. See [why a take reverts](/onchain-book#why-a-take-reverts). |
+| `429` | One take in progress per owner, 20 a minute. |
+| `502` | Outcome unknown. See the warning below. |
+| `503` | Book takes are off, or a read failed. |
+
+## The outcome
+
+A **200** carries `accepted`, `tx_hash`, `receipt_status` and `block_number`. `receipt_status: "timeout"` means broadcast but not yet confirmed, so watch the hash.
+
+<Warning>
+  After a **502**, check your position before signing another take: a second signed take is a second trade. Resending the **same** signed request is safe.
+</Warning>

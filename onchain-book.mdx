@@ -7,6 +7,11 @@ Numo's futures liquidity is on **onchain books**: one `OnchainBook` contract per
 Market makers quote curves on the contract, and you trade against them in one transaction that fills
 and settles atomically. There is no API call, no signed order to submit and no matcher in between.
 
+If your account is deposited in Matching rather than held by you, sign the take and send it to
+[`POST /book-takes`](/api-reference/endpoint/book-takes): the venue submits it and pays the gas. To
+see prices before you take, [`GET /book-depth`](/api-reference/endpoint/book-depth) quotes each side at a
+ladder of sizes.
+
 <Note>
   The venue's off-chain matcher still accepts signed futures orders (`POST /orders`), but no market
   maker quotes there. An order you post there rests until someone else crosses it. To trade now, take

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Numo orderbook API",
-    "description": "REST endpoints exposed by Numo's markets-service for dollar stablecoins. Real-time book, trades, and order streams are served over the WebSocket endpoint documented in the WebSocket streams reference.",
+    "description": "REST endpoints exposed by Numo's markets-service for cNGN and EURC futures. Real-time book, trades, and order streams are served over the WebSocket endpoint documented in the WebSocket streams reference.",
     "version": "1.0.0"
   },
   "servers": [
@@ -97,6 +97,180 @@
                     "summary": "Neither symbol nor asset_address given",
                     "value": { "error": "unknown_market", "message": "symbol or asset_address is required", "markets": ["cNGN-30NOV26", "EURC-30NOV26"] }
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/book-depth": {
+      "get": {
+        "tags": ["Markets service"],
+        "summary": "Get onchain book depth",
+        "operationId": "getBookDepth",
+        "description": "What a take on the series' OnchainBook would fill now, each side, at a ladder of sizes, read with the book's quote(). Cached for 5 seconds.",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Market from GET /markets, such as cNGN-30NOV26. Case-sensitive."
+          },
+          {
+            "name": "asset_address",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sub_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Depth at each ladder size",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookDepthResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request names no listed market",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnknownMarketResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No onchain book serves this market",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The onchain book could not be read; retry shortly",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/book-takes": {
+      "post": {
+        "tags": ["Markets service"],
+        "summary": "Create a book take",
+        "operationId": "createBookTake",
+        "description": "Takes from an OnchainBook for a subaccount held by Matching with one signed action. The venue pays the gas.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookTakeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Submitted. receipt_status timeout means broadcast but not yet confirmed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WithdrawalReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed or off-policy request, the book is not traded through the venue, or the subaccount is not deposited in Matching",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The signature does not authorize the action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Matching records another owner for the subaccount",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The executor refused it: the simulation reverted, and revert names the revert",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WithdrawalRejection"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A take for this owner is in progress, or more than 20 were requested in a minute",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Outcome unknown: check the position before signing another take",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Book takes are not enabled, or the signature or owner could not be read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -1182,6 +1356,115 @@
           "error": { "type": "string", "enum": ["unknown_market"] },
           "message": { "type": "string", "description": "no such market: <identifier> when the symbol or asset_address + sub_id matched nothing; symbol or asset_address is required when the request named no market.", "example": "no such market: NOPE" },
           "markets": { "type": "array", "items": { "type": "string" }, "description": "The canonical identifiers the venue accepts, in listing order. Deprecated aliases are accepted but not listed.", "example": ["cNGN-30NOV26", "EURC-30NOV26"] }
+        }
+      },
+      "BookDepthLevel": {
+        "type": "object",
+        "required": ["contracts", "filled"],
+        "properties": {
+          "contracts": {
+            "type": "string",
+            "description": "The size quoted, in contracts.",
+            "example": "1"
+          },
+          "filled": {
+            "type": "string",
+            "description": "How much of contracts the book fills now. Less than contracts when the curve runs out.",
+            "example": "1"
+          },
+          "avg_price": {
+            "type": "string",
+            "description": "Average fill price, USDC per unit of the base. Absent when nothing fills.",
+            "example": "0.00069"
+          },
+          "fee": {
+            "type": "string",
+            "description": "Taker fee for the fill, in USDC. Absent when nothing fills.",
+            "example": "1.035"
+          }
+        }
+      },
+      "BookDepthResponse": {
+        "type": "object",
+        "required": ["market", "book", "market_id", "bids", "asks", "read_at"],
+        "properties": {
+          "market": {
+            "type": "string",
+            "example": "cNGN-30NOV26"
+          },
+          "book": {
+            "type": "string",
+            "description": "The OnchainBook address.",
+            "example": "0x5a35f149005ce74b874f7cf07cc2618bfa4f8bd4"
+          },
+          "market_id": {
+            "type": "integer",
+            "description": "The series' market id on the book.",
+            "example": 1
+          },
+          "bids": {
+            "type": "array",
+            "description": "A sell of each size, best first.",
+            "items": {
+              "$ref": "#/components/schemas/BookDepthLevel"
+            }
+          },
+          "asks": {
+            "type": "array",
+            "description": "A buy of each size, best first.",
+            "items": {
+              "$ref": "#/components/schemas/BookDepthLevel"
+            }
+          },
+          "read_at": {
+            "type": "integer",
+            "description": "Unix seconds of the chain read."
+          }
+        }
+      },
+      "BookTakeRequest": {
+        "type": "object",
+        "required": ["action", "signature"],
+        "properties": {
+          "action": {
+            "type": "object",
+            "description": "A Matching Action for the BookTakeModule, signed with EIP-712 against the Matching domain.",
+            "required": ["subaccount_id", "nonce", "module", "data", "expiry", "owner", "signer"],
+            "properties": {
+              "subaccount_id": {
+                "type": "string",
+                "description": "Base-10 subaccount id, deposited in Matching. It is the taker."
+              },
+              "nonce": {
+                "type": "string",
+                "description": "Base-10 uint256, unused by this owner in the BookTakeModule."
+              },
+              "module": {
+                "type": "string",
+                "description": "The BookTakeModule address, 0x1D1FcAa8C1677dF51dda4F26bc391B91b98dEBE3."
+              },
+              "data": {
+                "type": "string",
+                "description": "abi.encode(BookTakeData): (address book, uint256 marketId, bool isBuy, uint256 amount, uint256 limitPrice, uint256 minFill, uint256 maxFee, uint64 deadline, uint16 maxLevels, bool reduceOnly), exactly ten 32-byte words."
+              },
+              "expiry": {
+                "type": "string",
+                "description": "Unix seconds; in the future and at most one hour ahead."
+              },
+              "owner": {
+                "type": "string",
+                "description": "The subaccount's owner as Matching records it."
+              },
+              "signer": {
+                "type": "string",
+                "description": "Must equal owner."
+              }
+            }
+          },
+          "signature": {
+            "type": "string",
+            "description": "EIP-712 signature by signer: 65 bytes, or longer for an ERC-1271 wallet."
+          }
         }
       }
     }
