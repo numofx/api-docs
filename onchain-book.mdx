@@ -229,6 +229,32 @@ the resting order's id (`0` if nothing rests). Manage it with `changeOrder(marke
 expiry)`, `cancelOrder(marketId, orderId)` and `cancelAllOrders(marketId, accountId)`. List your orders
 with [`GET /book-orders`](/api-reference/endpoint/book-orders).
 
+### From a custodian account
+
+For an account the `BookCustodian` holds, sign an EIP-712 `Act` for the custodian's `act(action,
+signature)` (domain as for [`POST /custodian`](/api-reference/endpoint/custodian)). Your wallet or its
+trading key signs:
+
+```
+Act(uint256 accountId,address module,bytes data,Grant[] grants,bool persist,uint256 nonce,uint64 deadline)
+Grant(address asset,uint256 subId,uint256 positive,uint256 negative)
+```
+
+| Field | Value |
+| --- | --- |
+| `module` | The book. |
+| `data` | `abi.encode(action, args)`. `action`: `0` place, `1` cancel, `2` change, `3` cancel all. `args`: `abi.encode(PlaceOrder)`, `(marketId, orderId)`, `(marketId, orderId, amount, expiry)` or `(marketId)`. |
+| `grants` | On the future at the series' sub id: `positive` for a bid's size, `negative` for an ask's. On cash at sub id `0`: `negative` up to the fee, if the order may take. None for a cancel. |
+| `persist` | `true` for an order that rests, so the book can settle it later. `clearGrants` or `exit` revokes it. |
+
+<Warning>
+  The venue does not relay `act` at the moment: `POST /custodian` refuses it. Send `act` from any
+  address with gas. The signature authorizes it, not the sender.
+</Warning>
+
+A custodian `take` on the same series zeroes the book's grant, so your resting orders there stop filling.
+Place again with `persist` after a take.
+
 ## Use the router instead
 
 The router does a deposit, a take and a withdrawal in one call on your own account. It holds nothing
