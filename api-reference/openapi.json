@@ -1958,11 +1958,58 @@
             "enum": [
               "open_account",
               "deposit_with_permit",
-              "take",
+              "take", "act",
               "withdraw_for",
               "exit_for",
               "set_trading_key_for"
             ]
+          },
+          "action": {
+            "type": "object",
+            "description": "For call act: a resting order placed, changed or cancelled.",
+            "properties": {
+              "account_id": {
+                "type": "string"
+              },
+              "module": {
+                "type": "string",
+                "description": "The book."
+              },
+              "data": {
+                "type": "string",
+                "description": "abi.encode(action, args), hex."
+              },
+              "grants": {
+                "type": "array",
+                "maxItems": 4,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "asset": {
+                      "type": "string"
+                    },
+                    "sub_id": {
+                      "type": "string"
+                    },
+                    "positive": {
+                      "type": "string"
+                    },
+                    "negative": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "persist": {
+                "type": "boolean"
+              },
+              "nonce": {
+                "type": "string"
+              },
+              "deadline": {
+                "type": "string"
+              }
+            }
           },
           "take": {
             "$ref": "#/components/schemas/CustodianTake"

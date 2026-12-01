@@ -14,9 +14,10 @@ Signatures are EIP-712, domain `NumoBookCustodian`, version `1`, chain 8453, the
 | `take` | `take`, `signature`, optional `reports` | `Take(uint256 accountId,address book,uint256 marketId,bool isBuy,uint256 amount,uint256 limitPrice,uint256 minFill,uint256 maxFee,uint64 deadline,uint16 maxLevels,bool reduceOnly,uint256 nonce)` |
 | `withdraw_for` | `account_id`, `asset`, `amount`, `nonce`, `deadline`, `signature` | `Withdraw(uint256 accountId,address asset,uint256 amount,uint256 nonce,uint64 deadline)` |
 | `exit_for` | `account_id`, `nonce`, `deadline`, `signature` | `Exit(uint256 accountId,uint256 nonce,uint64 deadline)` |
+| `act` | `action`, `signature` | `Act(…)`: a resting order placed, changed or cancelled. See [From a custodian account](/onchain-book#from-a-custodian-account). |
 | `set_trading_key_for` | `wallet`, `key`, `valid_until`, `nonce`, `deadline`, `signature` | `SetTradingKey(address wallet,address key,uint64 validUntil,uint256 nonce,uint64 deadline)` |
 
-`take` carries the `Take` fields in snake case. Its `deadline` is at most 10 minutes ahead; other deadlines at most one hour. Self-trades abort. Numbers are decimal strings.
+`take` carries the `Take` fields in snake case, `action` the `Act` fields (`account_id`, `module`, `data`, `grants` of `asset`, `sub_id`, `positive`, `negative`, then `persist`, `nonce`, `deadline`). An `act` takes at most 4 grants and 2,048 bytes of `data`. Their `deadline` is at most 10 minutes ahead; other deadlines at most one hour. Self-trades abort. Numbers are decimal strings.
 
 ```json
 {

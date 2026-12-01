@@ -244,16 +244,19 @@ Grant(address asset,uint256 subId,uint256 positive,uint256 negative)
 | --- | --- |
 | `module` | The book. |
 | `data` | `abi.encode(action, args)`. `action`: `0` place, `1` cancel, `2` change, `3` cancel all. `args`: `abi.encode(PlaceOrder)`, `(marketId, orderId)`, `(marketId, orderId, amount, expiry)` or `(marketId)`. |
-| `grants` | On the future at the series' sub id: `positive` for a bid's size, `negative` for an ask's. On cash at sub id `0`: `negative` up to the fee, if the order may take. None for a cancel. |
+| `grants` | On the future at the series' sub id: the total the book may move, `positive` for bids and `negative` for asks. A new grant replaces the last, so grant the unspent allowance plus the new order. On cash at sub id `0`: `negative` up to the fee, if the order may take. None for a cancel. |
 | `persist` | `true` for an order that rests, so the book can settle it later. `clearGrants` or `exit` revokes it. |
 
-<Warning>
-  The venue does not relay `act` at the moment: `POST /custodian` refuses it. Send `act` from any
-  address with gas. The signature authorizes it, not the sender.
-</Warning>
+Read the unspent allowance with `SubAccounts.positiveSubIdAllowance(accountId, custodian, future, subId, book)`
+and `negativeSubIdAllowance`.
 
-A custodian `take` on the same series zeroes the book's grant, so your resting orders there stop filling.
-Place again with `persist` after a take.
+Send it to [`POST /custodian`](/api-reference/endpoint/custodian) with `call: "act"`: the venue pays the gas.
+Or call `act` yourself from any address with gas. The signature authorizes it, not the sender.
+
+<Warning>
+  A custodian `take` on the same series zeroes the book's grant, so your resting orders there stop
+  filling. Send market orders as a `FillOrKill` place through `act` instead.
+</Warning>
 
 ## Use the router instead
 
