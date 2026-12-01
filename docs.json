@@ -116,6 +116,7 @@
               "api-reference/endpoint/book",
               "api-reference/endpoint/book-depth",
               "api-reference/endpoint/book-orders",
+              "api-reference/endpoint/book-fills",
               "api-reference/endpoint/trades",
               "api-reference/endpoint/candles",
               "api-reference/endpoint/create",

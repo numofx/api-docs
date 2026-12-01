@@ -26,7 +26,7 @@
   (EURC market 1, cNGN market 2), with makers' curves and resting limit orders (`onchain-book.mdx`).
   Takers call `take` from an account their wallet owns, sign a take for `POST /book-takes` (account in
   Matching) or `POST /custodian` (account held by BookCustodian `0x082e3Ad31D198fE4e04bD7ade5320B380DFA062C`).
-  `GET /book-depth` quotes the book; `GET /book-orders` lists resting orders. The v2 books are retired. The off-chain matcher (`POST /orders`) has no market maker; say so
+  `GET /book-depth` quotes the book; `GET /book-orders` lists resting orders; `GET /book-fills` an account's book fills. The v2 books are retired. The off-chain matcher (`POST /orders`) has no market maker; say so
   wherever a page shows it as the way to trade.
 - Spot (`cNGN-USDC`, `EURC-USDC`) was delisted on 2026-11-19, with the `/integrations/*` endpoints that
   served it. Do not document spot again; mention it only to say it is delisted. The cNGN and EURC

@@ -278,6 +278,79 @@
         }
       }
     },
+    "/book-fills": {
+      "get": {
+        "tags": [
+          "Markets service"
+        ],
+        "summary": "List onchain book fills",
+        "operationId": "listBookFills",
+        "description": "Every OnchainBook fill a subaccount took part in, as taker or maker, newest first. Public. About 20 blocks behind the chain.",
+        "parameters": [
+          {
+            "name": "subaccount_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The subaccount."
+          },
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this series, such as cNGN-31DEC26."
+          },
+          {
+            "name": "before_trade_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Fills older than this trade id."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            },
+            "description": "1 to 500. Default 100."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The fills",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookFillsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid subaccount_id, limit, before_trade_id or market",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/book-orders": {
       "get": {
         "tags": [
@@ -1669,6 +1742,71 @@
           "orders": {
             "type": "integer",
             "example": 1
+          }
+        }
+      },
+      "BookFill": {
+        "type": "object",
+        "properties": {
+          "trade_id": {
+            "type": "integer",
+            "example": 577
+          },
+          "market": {
+            "type": "string",
+            "example": "cNGN-31DEC26"
+          },
+          "subaccount_id": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "taker",
+              "maker"
+            ]
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "buy",
+              "sell"
+            ],
+            "description": "The account's side."
+          },
+          "price": {
+            "type": "string",
+            "example": "0.0006861"
+          },
+          "size": {
+            "type": "string",
+            "description": "Order units, as on GET /trades.",
+            "example": "4"
+          },
+          "fee": {
+            "type": "string",
+            "description": "USDC paid: the taker fee, 0 as maker."
+          },
+          "tx_hash": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "integer",
+            "description": "Unix seconds of the block."
+          }
+        }
+      },
+      "BookFillsResponse": {
+        "type": "object",
+        "properties": {
+          "subaccount_id": {
+            "type": "string"
+          },
+          "fills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookFill"
+            }
           }
         }
       },

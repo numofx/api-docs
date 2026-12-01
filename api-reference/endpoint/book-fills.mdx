@@ -1,0 +1,17 @@
+---
+title: 'List onchain book fills'
+openapi: 'GET /book-fills'
+---
+
+Lists every [onchain book](/onchain-book) fill a subaccount took part in, as taker or maker, newest first. Public: the book's events are on chain. About 20 blocks behind the chain. [`GET /fills`](/api-reference/endpoint/fills) covers the matcher only.
+
+Filter to one series with `symbol`. `limit` is 1 to 500, default 100. Page with `before_trade_id`.
+
+| Field | Meaning |
+| --- | --- |
+| `role` | `taker` or `maker`. |
+| `side` | Your side: `buy` or `sell`. |
+| `price` | USDC per unit of the base. |
+| `size` | In order units, as on `GET /trades`. |
+| `fee` | What you paid in USDC. `0` as maker. |
+| `created_at` | Unix seconds of the block. |
