@@ -20,14 +20,18 @@ Each side quotes 0.001, 0.1, 0.25, 0.5, 1, 2, 5 and 10 contracts. `asks` is a bu
 
 `book` and `market_id` are what you put in a take.
 
+`resting` lists resting limit orders as price levels, up to 20 a side: `price`, `contracts` and
+`orders`. The ladder already counts them.
+
 ```json
 {
-  "market": "cNGN-30NOV26",
-  "book": "0x5a35f149005ce74b874f7cf07cc2618bfa4f8bd4",
-  "market_id": 1,
+  "market": "cNGN-31DEC26",
+  "book": "0x22b2c34c49cf124d2eb8303f76b480470f36d3d1",
+  "market_id": 2,
   "bids": [{ "contracts": "1", "filled": "1", "avg_price": "0.00068", "fee": "1.02" }],
   "asks": [{ "contracts": "1", "filled": "1", "avg_price": "0.00069", "fee": "1.035" }],
-  "read_at": 1795600000
+  "resting": { "bids": [{ "price": "0.00068", "contracts": "0.5", "orders": 1 }], "asks": [] },
+  "read_at": 1798300000
 }
 ```
 
@@ -39,4 +43,4 @@ The response is cached for 5 seconds. Quote again on chain with `quote()` before
 | --- | --- |
 | `400` | `unknown_market`: the request names no listed market. |
 | `404` | No onchain book serves this market. |
-| `503` | The book could not be read. Retry shortly. |
+| `503` | The book could not be read, or two enabled markets serve the series. Retry shortly. |

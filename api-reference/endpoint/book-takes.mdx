@@ -25,7 +25,7 @@ Sign an [`Action`](/signing) against the `Matching` domain:
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `book` | `address` | `0x5a35f149005Ce74b874F7Cf07CC2618BFA4F8Bd4` (cNGN) or `0x83C5741a24d57189379E1215F7A22d9f048E89d5` (EURC). No other book is accepted. |
+| `book` | `address` | `0x22B2c34c49Cf124D2eb8303F76b480470f36D3D1`. No other book is accepted. |
 | `marketId` | `uint256` | The series' market id on the book, from [`GET /book-depth`](/api-reference/endpoint/book-depth). |
 | `isBuy` | `bool` | `true` to buy, `false` to sell. |
 | `amount` | `uint256` | Position units: 1e18 is one contract. Rounded down to lots of 1e15. |
@@ -45,7 +45,7 @@ Self-trades always abort. Send the fields as strings, with `data` as hex:
     "nonce": "7328734720000001",
     "module": "0x1D1FcAa8C1677dF51dda4F26bc391B91b98dEBE3",
     "data": "0x…",
-    "expiry": "1795600600",
+    "expiry": "1798300600",
     "owner": "0xYourAddress",
     "signer": "0xYourAddress"
   },

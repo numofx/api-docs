@@ -3,12 +3,13 @@ title: "Trade on the onchain book"
 description: "Take liquidity for cNGN and EURC futures directly on Base: set up your account, quote, take and withdraw"
 ---
 
-Numo's futures liquidity is on **onchain books**: one `OnchainBook` contract per series family on Base.
-Market makers quote curves on the contract, and you trade against them in one transaction that fills
-and settles atomically. There is no API call, no signed order to submit and no matcher in between.
+Numo's futures liquidity is on one **onchain book**, an `OnchainBook` contract on Base. Market makers
+quote curves on it, anyone can rest limit orders on it, and you trade against both in one transaction
+that fills and settles atomically. There is no API call, no signed order to submit and no matcher in between.
 
-If your account is deposited in Matching rather than held by you, sign the take and send it to
-[`POST /book-takes`](/api-reference/endpoint/book-takes): the venue submits it and pays the gas. To
+If your account is deposited in Matching, sign the take and send it to
+[`POST /book-takes`](/api-reference/endpoint/book-takes). If the `BookCustodian` holds it, use
+[`POST /custodian`](/api-reference/endpoint/custodian). The venue submits either and pays the gas. To
 see prices before you take, [`GET /book-depth`](/api-reference/endpoint/book-depth) quotes each side at a
 ladder of sizes.
 
@@ -18,14 +19,16 @@ ladder of sizes.
   from the onchain book.
 </Note>
 
-## The books
+## The book
 
-| Series | Book | Market id | Router | Taker fee | Tick | Trading stops |
-| --- | --- | --- | --- | --- | --- | --- |
-| `cNGN-30NOV26` | `0x5a35f149005Ce74b874F7Cf07CC2618BFA4F8Bd4` | `1` | `0x09431Cf4a3693452DD46886b51453eDC8995B067` | 15 bps | 1e-8 USDC | 2026-11-30 13:00 UTC |
-| `EURC-30NOV26` | `0x83C5741a24d57189379E1215F7A22d9f048E89d5` | `1` | `0xd9540220b514ab2E1a98Ff3C4c4F1F5FD5cf76aB` | 5 bps | 1e-6 USDC | 2026-11-30 14:30 UTC |
+Book: `0x22B2c34c49Cf124D2eb8303F76b480470f36D3D1`. Router: `0xd1AE597a70F15Ee906a7c6c1F4F1e4e94a519d9A`.
 
-Both books trade in lots of 0.001 contract (`lotSize` 1e15). Read the live parameters with
+| Series | Market id | Taker fee | Tick | Min resting order | Trading stops |
+| --- | --- | --- | --- | --- | --- |
+| `cNGN-31DEC26` | `2` | 15 bps | 1e-8 USDC | 0.02 contract | 2026-12-31 13:00 UTC |
+| `EURC-31DEC26` | `1` | 5 bps | 1e-6 USDC | 0.01 contract | 2026-12-31 14:30 UTC |
+
+Both markets trade in lots of 0.001 contract (`lotSize` 1e15). Read the live parameters with
 `markets(marketId)` on the book: the future, the MarginEngine, the sub id, the expiry, the last trade
 time, the tick and lot size, the taker fee rate (18 decimals) and whether the market is enabled.
 
@@ -37,11 +40,13 @@ The contracts you also need, all on Base:
 | USDC cash (`CashAsset`) | `0xA74E49b4Ed7cb176bc02ef4D8a1A3240C9aD4272` |
 | MarginEngine | `0x0705219a1594d5Fc5dC2573da4082cAf3e1B0950` |
 | USDC | `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` |
+| `BookCustodian` | `0x082e3Ad31D198fE4e04bD7ade5320B380DFA062C` |
 
 ## How a take works
 
 Each maker posts a curve around its mid: sizes at price levels above it (asks) and below it (bids).
-A take walks the best levels across every maker on the market until your amount is filled, your
+Resting orders add size at their own prices. A take walks the best levels across every curve and
+resting order on the market until your amount is filled, your
 limit price is reached, or `maxLevels` levels are used. Each fill moves the position to your account
 and the opposite position to the maker's, at the level's price. The fee is charged in USDC from your
 account's cash.
@@ -50,7 +55,7 @@ A take is described by a `TakeOrder`:
 
 | Field | Meaning |
 | --- | --- |
-| `marketId` | The book's market id, `1` on both books. |
+| `marketId` | The series' market id: `1` for EURC, `2` for cNGN. |
 | `takerAccountId` | Your account. The transaction must come from its owner, or an address the owner approved. |
 | `isBuy` | `true` to buy (go long), `false` to sell (go short). |
 | `amount` | Size in position units: 1e18 is one contract. Rounded down to whole lots of 1e15. |
@@ -59,7 +64,7 @@ A take is described by a `TakeOrder`:
 | `maxFee` | The most the take may charge, in USDC, 18 decimals. It reverts with `OB_FeeTooHigh` above it. |
 | `deadline` | Unix seconds. The take reverts after it. |
 | `maxLevels` | The most price levels to walk. `255` is the maximum. |
-| `selfTradeMode` | `0` (`Abort`): revert if you would trade against your own quote. `1` (`DecrementTake`): skip it. |
+| `selfTradeMode` | `0` (`Abort`): revert if you would trade against your own quote. `1` (`DecrementTake`): skip it. `2` (`CancelResting`): cancel your crossing resting order and go on. |
 | `managerData` | Leave empty. |
 
 `take(order, optionalReport)` returns the size filled and the average price. Pass `0x` as
@@ -67,7 +72,7 @@ A take is described by a `TakeOrder`:
 
 ### The fee
 
-The fee is the taker fee rate × notional. On one `cNGN-30NOV26` contract (1,000,000 cNGN) at
+The fee is the taker fee rate × notional. On one `cNGN-31DEC26` contract (1,000,000 cNGN) at
 0.00069 USDC per cNGN, the notional is 690 USDC and the 15 bps fee is 1.035 USDC. Set `maxFee` from
 your limit price, so the bound holds at any fill inside it:
 
@@ -76,7 +81,7 @@ maxFee = amount / 1e18 × contract size × limitPrice × takerFeeRate / 1e18
 ```
 
 The contract size is `contract_multiplier` on [`GET /markets`](/api-reference/endpoint/get):
-1,000,000 cNGN on `cNGN-30NOV26`, 1,000 EURC on `EURC-30NOV26`. Makers pay no fee.
+1,000,000 cNGN on `cNGN-31DEC26`, 1,000 EURC on `EURC-31DEC26`. Makers pay no fee.
 
 ## Set up your account
 
@@ -97,13 +102,13 @@ transaction from your wallet, and the first three are needed only once.
   <Step title="Let the book move your assets">
     `SubAccounts.setAssetAllowances(accountId, book, allowances)`, with an allowance on the future and
     one on the cash, each `(asset, positive, negative)`. The book can then move your position and fees
-    in the takes you send. Grant it per book.
+    in the takes you send.
   </Step>
 </Steps>
 
 <Warning>
   The allowance lets that book contract move the future and cash in your account. Only a take sent by
-  you, or by an address you approved, can use it. Grant it only to the book addresses on this page.
+  you, or by an address you approved, can use it. Grant it only to the book address on this page.
 </Warning>
 
 ```ts
@@ -115,8 +120,8 @@ const SUB_ACCOUNTS = '0x7019244E25FA416e6Ca2ed2F3cA25277aef72843'
 const CASH = '0xA74E49b4Ed7cb176bc02ef4D8a1A3240C9aD4272'
 const ENGINE = '0x0705219a1594d5Fc5dC2573da4082cAf3e1B0950'
 const USDC = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913'
-const BOOK = '0x5a35f149005Ce74b874F7Cf07CC2618BFA4F8Bd4'   // cNGN-30NOV26
-const FUTURE = '0xcACEe66ad41fD1472a47D7D5Fe372FFbFac9AA75' // asset_address of cNGN-30NOV26
+const BOOK = '0x22B2c34c49Cf124D2eb8303F76b480470f36D3D1'
+const FUTURE = '0xcACEe66ad41fD1472a47D7D5Fe372FFbFac9AA75' // asset_address of cNGN-31DEC26
 
 const abi = parseAbi([
   'function createAccount(address owner, address manager) returns (uint256)',
@@ -152,7 +157,7 @@ await send({
 ```
 
 The account holds USDC as [collateral](/collateral). The MarginEngine requires initial margin after
-each take: 25% of notional on `cNGN-30NOV26`, 6% on `EURC-30NOV26`. See [Margin](/futures#margin).
+each take: 25% of notional on `cNGN-31DEC26`, 6% on `EURC-31DEC26`. See [Margin](/futures#margin).
 
 ## Quote, then take
 
@@ -167,14 +172,14 @@ const bookAbi = parseAbi([
   'function take(TakeOrder o, bytes optionalReport) returns (uint256 filled, uint256 avgPrice)',
 ])
 
-// Buy one cNGN-30NOV26 contract, paying at most 0.00070 USDC per cNGN
+// Buy one cNGN-31DEC26 contract, paying at most 0.00070 USDC per cNGN
 const amount = 1000000000000000000n                 // one contract
 const limitPrice = 700000000000000n                 // 0.00070 x 1e18
 const contractSize = 1000000n                       // cNGN per contract
-const feeRate = 1500000000000000n                   // 15 bps, takerFeeRate from markets(1)
+const feeRate = 1500000000000000n                   // 15 bps, takerFeeRate from markets(2)
 const maxFee = (amount * contractSize * limitPrice * feeRate) / 10n ** 36n // 1.05 USDC
 const order = {
-  marketId: 1n, takerAccountId: accountId, isBuy: true, amount, limitPrice,
+  marketId: 2n, takerAccountId: accountId, isBuy: true, amount, limitPrice,
   minFill: amount,                                  // all or nothing
   maxFee, deadline: BigInt(Math.floor(Date.now() / 1000) + 60),
   maxLevels: 255, selfTradeMode: 0, managerData: '0x',
@@ -202,8 +207,27 @@ take the opposite side for its size.
 | `OB_Expired` | The block is past `deadline`. |
 | `OB_TradingClosed` | The series is past its last trade time. |
 | `OB_MarketDisabled` | The market is not open. |
+| `OB_GasFloor` | Too little gas to settle the next maker. Send more gas. |
 
 A take that would leave your account below initial margin is refused by the MarginEngine.
+
+## Rest a limit order
+
+`placeOrder(order, '0x')` takes what crosses, then rests the rest. Send it from the account's owner,
+with the same allowances as a take. `order` is a `TakeOrder` with `limitPrice` renamed `price` (a
+multiple of the tick), `minFill` dropped, and three fields added:
+
+| Field | Meaning |
+| --- | --- |
+| `orderType` | `0` `Limit`, `1` `PostOnly` (reverts if any of it would take), `2` `ImmediateOrCancel`, `3` `FillOrKill`. |
+| `reduceOnly` | Only reduce your position. |
+| `expiry` | Unix seconds. `0` rests until cancelled or the last trade time. |
+
+Field order: `marketId, accountId, isBuy, amount, price, orderType, reduceOnly, expiry, maxFee,
+deadline, maxLevels, selfTradeMode, managerData`. It returns the size filled, the average price and
+the resting order's id (`0` if nothing rests). Manage it with `changeOrder(marketId, orderId, amount,
+expiry)`, `cancelOrder(marketId, orderId)` and `cancelAllOrders(marketId, accountId)`. List your orders
+with [`GET /book-orders`](/api-reference/endpoint/book-orders).
 
 ## Use the router instead
 

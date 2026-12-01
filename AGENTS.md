@@ -18,12 +18,15 @@
 - Use "endpoint" for HTTP routes.
 - Use "websocket stream" for realtime feeds.
 - Use "reference" for API docs and "guide" for task-focused documentation.
-- The market identifiers are `<BASE>-<DDMONYY>` for each futures series, currently `cNGN-30NOV26`
-  and `EURC-30NOV26`. They are what `market` and `symbol` carry, and what every example passes. A
-  future is quoted in USDC per unit of the base, and one unit of size is 0.001 contract.
-- Futures liquidity is on the onchain books (`onchain-book.mdx`): takers call `take` on the book from an
-  account their own wallet owns, or, for an account deposited in Matching, sign a take for
-  `POST /book-takes` (the venue submits it). `GET /book-depth` quotes the books. The off-chain matcher (`POST /orders`) has no market maker; say so
+- The market identifiers are `<BASE>-<DDMONYY>` for each futures series, currently `cNGN-31DEC26`
+  and `EURC-31DEC26`. They are what `market` and `symbol` carry, and what every example passes. A
+  future is quoted in USDC per unit of the base, and one unit of size is 0.001 contract. The
+  30NOV26 series settled; roll every example to the live series at each expiry.
+- Futures liquidity is on one onchain book, OnchainBook v3 `0x22B2c34c49Cf124D2eb8303F76b480470f36D3D1`
+  (EURC market 1, cNGN market 2), with makers' curves and resting limit orders (`onchain-book.mdx`).
+  Takers call `take` from an account their wallet owns, sign a take for `POST /book-takes` (account in
+  Matching) or `POST /custodian` (account held by BookCustodian `0x082e3Ad31D198fE4e04bD7ade5320B380DFA062C`).
+  `GET /book-depth` quotes the book; `GET /book-orders` lists resting orders. The v2 books are retired. The off-chain matcher (`POST /orders`) has no market maker; say so
   wherever a page shows it as the way to trade.
 - Spot (`cNGN-USDC`, `EURC-USDC`) was delisted on 2026-11-19, with the `/integrations/*` endpoints that
   served it. Do not document spot again; mention it only to say it is delisted. The cNGN and EURC

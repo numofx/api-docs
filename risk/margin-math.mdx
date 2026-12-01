@@ -20,7 +20,7 @@ Each futures position requires a share of its notional at the mark, which moves 
 requirement = |contracts| × contract size × mark × rate
 ```
 
-| | `cNGN-30NOV26` | `EURC-30NOV26` |
+| | `cNGN-31DEC26` | `EURC-31DEC26` |
 | --- | --- | --- |
 | Contract size | 1,000,000 cNGN | 1,000 EURC |
 | Initial margin | 25%, plus the depeg penalty | 6% |
@@ -46,7 +46,7 @@ The penalty applies to initial margin only. The threshold and factor are set on 
 
 ## Worked example
 
-You hold 2,000 USDC and no cNGN, and buy 4 contracts of `cNGN-30NOV26` with the mark at 0.00072.
+You hold 2,000 USDC and no cNGN, and buy 4 contracts of `cNGN-31DEC26` with the mark at 0.00072.
 Notional is 4 × 1,000,000 × 0.00072 = 2,880 USDC.
 
 | | IM | MM |
@@ -55,7 +55,7 @@ Notional is 4 × 1,000,000 × 0.00072 = 2,880 USDC.
 | Surplus | 2,000 − 720 = 1,280 | 2,000 − 432 = 1,568 |
 
 Fees and variation margin change the cash side as you trade, and the requirement moves with the
-mark. At 25% IM, leverage on `cNGN-30NOV26` is capped at 4x.
+mark. At 25% IM, leverage on `cNGN-31DEC26` is capped at 4x.
 
 ## Reducing risk
 

@@ -1,0 +1,10 @@
+---
+title: 'List custodian accounts'
+openapi: 'GET /custodian/accounts'
+---
+
+Lists the accounts the `BookCustodian` holds for `wallet`, each confirmed on chain. Returns `503` while the index catches up.
+
+```json
+{ "wallet": "0x…", "custodian": "0x082e3ad31d198fe4e04bd7ade5320b380dfa062c", "accounts": ["64"] }
+```

@@ -17,11 +17,11 @@ them. Your first [deposit](/api-reference/endpoint/deposits) opens the account.
 
 A series is listed as `<BASE>-<DDMONYY>`, named for its expiry date:
 
-|                       | `cNGN-30NOV26`                  | `EURC-30NOV26`                  |
+|                       | `cNGN-31DEC26`                  | `EURC-31DEC26`                  |
 | --------------------- | ------------------------------- | ------------------------------- |
 | `display_label`       | `USDC per cNGN`                 | `USDC per EURC`                 |
-| `expiry_timestamp`    | `1796047200` (14:00 UTC)        | `1796050800` (15:00 UTC)        |
-| `sub_id`              | `1796047200`                    | `1796050800`                    |
+| `expiry_timestamp`    | `1798725600` (14:00 UTC)        | `1798729200` (15:00 UTC)        |
+| `sub_id`              | `1798725600`                    | `1798729200`                    |
 | `contract_multiplier` | `1000000`: 1,000,000 cNGN       | `1000`: 1,000 EURC              |
 | One unit of size      | 1,000 cNGN (0.001 contract)     | 1 EURC (0.001 contract)         |
 | `amount_scale`        | `1000000000000000` (1e15)       | `1000000000000000` (1e15)       |
@@ -35,7 +35,7 @@ identifier, a new `sub_id` and its own expiry.
 
 <Warning>
   One unit of `desired_amount` is always **0.001 contract**, whatever the contract size. On
-  `cNGN-30NOV26`, `desired_amount` `116` is 0.116 contract, or 116,000 cNGN. `ui_size_unit` on
+  `cNGN-31DEC26`, `desired_amount` `116` is 0.116 contract, or 116,000 cNGN. `ui_size_unit` on
   `GET /markets` states the unit, and `amount_scale` and `contract_multiplier` give the same answer.
 </Warning>
 
@@ -64,7 +64,7 @@ decimals. An absent optional field could not be read, so treat it as unknown, no
 | Field                   | Meaning                                                                                          |
 | ----------------------- | ------------------------------------------------------------------------------------------------ |
 | `expiry_timestamp`      | Unix seconds the series expires and settles.                                                     |
-| `last_trade_time`       | Unix seconds after which no order is accepted and nothing fills: one hour before expiry on `cNGN-30NOV26`, 30 minutes on `EURC-30NOV26`. |
+| `last_trade_time`       | Unix seconds after which no order is accepted and nothing fills: one hour before expiry on `cNGN-31DEC26`, 30 minutes on `EURC-31DEC26`. |
 | `listed`, `settled`     | The series' state on its `FutureAsset`.                                                          |
 | `trading_open`          | Whether the matcher crosses orders. While it is `false`, orders are accepted and rest.           |
 | `trading_closed_reason` | Why `trading_open` is `false`, for example that the MarginEngine is paused.                      |
@@ -72,7 +72,7 @@ decimals. An absent optional field could not be read, so treat it as unknown, no
 | `index_price`           | The index the fill band is centred on.                                                           |
 | `band_width`            | The band's half-width as a fraction of the index: `0.1` is the index ∓ 10%.                      |
 | `band_status`           | `ok`, `index_stale` (the index feed is past its heartbeat, so nothing can fill) or `unreadable`. |
-| `contract_size`         | The base per contract: `1000000` on `cNGN-30NOV26`.                                              |
+| `contract_size`         | The base per contract: `1000000` on `cNGN-31DEC26`.                                              |
 | `contract_size_asset`   | The asset `contract_size` is in: `cNGN`.                                                         |
 | `close_only`            | `true` on a series that is winding down. See [The retired series](#the-retired-series).          |
 | `updated_at`            | When the state was read.                                                                         |
@@ -93,7 +93,7 @@ contract, both human decimals. A long of one contract (1,000,000 cNGN) at 0.0007
 {
   "side": "buy",
   "asset_address": "0xcacee66ad41fd1472a47d7d5fe372ffbfac9aa75",
-  "sub_id": "1796047200",
+  "sub_id": "1798725600",
   "limit_price": "0.00072",
   "desired_amount": "1000",
   "worst_fee": "1440000000000000000"
@@ -139,8 +139,8 @@ fill can take:
 ## The fill band
 
 The chain refuses a fill priced too far from the index. A fill must sit within `band_width` of
-`index_price`, so between `fill_band_low` and `fill_band_high`. On `cNGN-30NOV26` the band is 10%
-either side of the index. On `EURC-30NOV26` it is 3%. Each narrows linearly over the last 14 days
+`index_price`, so between `fill_band_low` and `fill_band_high`. On `cNGN-31DEC26` the band is 10%
+either side of the index. On `EURC-31DEC26` it is 3%. Each narrows linearly over the last 14 days
 before expiry, to 1% and 0.5%.
 
 The venue applies the same test with the chain's own arithmetic:
@@ -161,7 +161,7 @@ base margin factor (`0.5`), valued at the index. Futures margin is charged on th
 at the mark**, |contracts| × contract size × mark, so it moves with the price. It is gross, with no
 offset between series or against other positions:
 
-| Requirement        | `cNGN-30NOV26` | `EURC-30NOV26` | What it means                                                         |
+| Requirement        | `cNGN-31DEC26` | `EURC-31DEC26` | What it means                                                         |
 | ------------------ | -------------- | -------------- | --------------------------------------------------------------------- |
 | Initial margin     | 25%            | 6%             | What a new or larger position must leave in surplus.                  |
 | Maintenance margin | 15%            | 4%             | What an open position must keep. Below it, the account is liquidated through the auction. |
@@ -186,7 +186,7 @@ short pays it.
   pays the gap. [`GET /fills`](/api-reference/endpoint/fills) reports the mark as `mark_price`
   and the VM as `vm_usdc`.
 * **At each mark.** The mark is pulled from a signed forward feed at most once an hour. Each update
-  may move at most 5% on `cNGN-30NOV26` and 2% on `EURC-30NOV26`, and must sit inside the band around
+  may move at most 5% on `cNGN-31DEC26` and 2% on `EURC-31DEC26`, and must sit inside the band around
   the index. The MarginEngine settles VM before every risk check, and anyone can trigger it for an
   account.
 * **At each settlement.** VM accrues at each mark and is realised into cash at each settlement.
@@ -196,8 +196,8 @@ short pays it.
 
 ## Settlement
 
-Trading stops at `last_trade_time`: one hour before expiry on `cNGN-30NOV26`, 30 minutes on
-`EURC-30NOV26`. From then on only the MarginEngine moves
+Trading stops at `last_trade_time`: one hour before expiry on `cNGN-31DEC26`, 30 minutes on
+`EURC-31DEC26`. From then on only the MarginEngine moves
 positions, through liquidations and the close-out.
 
 The settlement price is the time-weighted average of the index over the fixing window, the last

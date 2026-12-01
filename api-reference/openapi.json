@@ -49,7 +49,7 @@
             "name": "symbol",
             "in": "query",
             "schema": { "type": "string" },
-            "description": "Market from GET /markets, such as cNGN-30NOV26. Case-sensitive."
+            "description": "Market from GET /markets, such as cNGN-31DEC26. Case-sensitive."
           },
           {
             "name": "asset_address",
@@ -91,11 +91,11 @@
                 "examples": {
                   "unknown": {
                     "summary": "An identifier the venue does not list",
-                    "value": { "error": "unknown_market", "message": "no such market: NOPE", "markets": ["cNGN-30NOV26", "EURC-30NOV26"] }
+                    "value": { "error": "unknown_market", "message": "no such market: NOPE", "markets": ["cNGN-31DEC26", "EURC-31DEC26"] }
                   },
                   "missing": {
                     "summary": "Neither symbol nor asset_address given",
-                    "value": { "error": "unknown_market", "message": "symbol or asset_address is required", "markets": ["cNGN-30NOV26", "EURC-30NOV26"] }
+                    "value": { "error": "unknown_market", "message": "symbol or asset_address is required", "markets": ["cNGN-31DEC26", "EURC-31DEC26"] }
                   }
                 }
               }
@@ -117,7 +117,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Market from GET /markets, such as cNGN-30NOV26. Case-sensitive."
+            "description": "Market from GET /markets, such as cNGN-31DEC26. Case-sensitive."
           },
           {
             "name": "asset_address",
@@ -166,7 +166,7 @@
             }
           },
           "503": {
-            "description": "The onchain book could not be read; retry shortly",
+            "description": "The onchain book could not be read, or two enabled markets serve the series; retry shortly",
             "content": {
               "application/json": {
                 "schema": {
@@ -278,6 +278,231 @@
         }
       }
     },
+    "/book-orders": {
+      "get": {
+        "tags": [
+          "Markets service"
+        ],
+        "summary": "List onchain book orders",
+        "operationId": "listBookOrders",
+        "description": "A subaccount's resting orders on the OnchainBook, newest first. Public. About 20 blocks behind the chain.",
+        "parameters": [
+          {
+            "name": "subaccount_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The subaccount."
+          },
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this series, such as cNGN-31DEC26."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "closed",
+                "all"
+              ]
+            },
+            "description": "open (default), closed or all."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            },
+            "description": "1 to 500. Default 100."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The orders",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookOrdersResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid subaccount_id, status, limit or market",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No onchain book is indexed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/custodian": {
+      "post": {
+        "tags": [
+          "Markets service"
+        ],
+        "summary": "Relay a custodian call",
+        "operationId": "relayCustodian",
+        "description": "Relays a signed BookCustodian call. The venue pays the gas.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustodianRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Submitted. Carries the receipt, and account_id for open_account."
+          },
+          "400": {
+            "description": "Invalid request, a book or asset not allowed, or the custodian does not hold the account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The withdrawal would take the account's cash below zero",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The simulation reverted; revert names it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WithdrawalRejection"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A call for this wallet is in progress, or too many were requested",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Outcome unknown: check the account before trying again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Custodian calls are not enabled, or a read failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/custodian/accounts": {
+      "get": {
+        "tags": [
+          "Markets service"
+        ],
+        "summary": "List custodian accounts",
+        "operationId": "listCustodianAccounts",
+        "description": "The accounts the BookCustodian holds for a wallet, each confirmed on chain.",
+        "parameters": [
+          {
+            "name": "wallet",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The wallet address."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The accounts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustodianAccountsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "wallet must be an address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Custodian calls are off, or the index is catching up",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/candles": {
       "get": {
         "tags": ["Markets service"],
@@ -288,7 +513,7 @@
             "name": "symbol",
             "in": "query",
             "schema": { "type": "string" },
-            "description": "Market from GET /markets, such as cNGN-30NOV26. Case-sensitive."
+            "description": "Market from GET /markets, such as cNGN-31DEC26. Case-sensitive."
           },
           {
             "name": "asset_address",
@@ -358,11 +583,11 @@
                 "examples": {
                   "unknown": {
                     "summary": "An identifier the venue does not list",
-                    "value": { "error": "unknown_market", "message": "no such market: NOPE", "markets": ["cNGN-30NOV26", "EURC-30NOV26"] }
+                    "value": { "error": "unknown_market", "message": "no such market: NOPE", "markets": ["cNGN-31DEC26", "EURC-31DEC26"] }
                   },
                   "missing": {
                     "summary": "Neither symbol nor asset_address given",
-                    "value": { "error": "unknown_market", "message": "symbol or asset_address is required", "markets": ["cNGN-30NOV26", "EURC-30NOV26"] }
+                    "value": { "error": "unknown_market", "message": "symbol or asset_address is required", "markets": ["cNGN-31DEC26", "EURC-31DEC26"] }
                   }
                 }
               }
@@ -381,7 +606,7 @@
             "name": "symbol",
             "in": "query",
             "schema": { "type": "string" },
-            "description": "Market from GET /markets, such as cNGN-30NOV26. Case-sensitive."
+            "description": "Market from GET /markets, such as cNGN-31DEC26. Case-sensitive."
           },
           {
             "name": "asset_address",
@@ -433,11 +658,11 @@
                 "examples": {
                   "unknown": {
                     "summary": "An identifier the venue does not list",
-                    "value": { "error": "unknown_market", "message": "no such market: NOPE", "markets": ["cNGN-30NOV26", "EURC-30NOV26"] }
+                    "value": { "error": "unknown_market", "message": "no such market: NOPE", "markets": ["cNGN-31DEC26", "EURC-31DEC26"] }
                   },
                   "missing": {
                     "summary": "Neither symbol nor asset_address given",
-                    "value": { "error": "unknown_market", "message": "symbol or asset_address is required", "markets": ["cNGN-30NOV26", "EURC-30NOV26"] }
+                    "value": { "error": "unknown_market", "message": "symbol or asset_address is required", "markets": ["cNGN-31DEC26", "EURC-31DEC26"] }
                   }
                 }
               }
@@ -861,17 +1086,17 @@
       "MarketPresentation": {
         "type": "object",
         "properties": {
-          "market": { "type": "string", "description": "The market identifier: <BASE>-<DDMONYY> for a future, for example cNGN-30NOV26. Always the canonical identifier.", "example": "cNGN-30NOV26" },
+          "market": { "type": "string", "description": "The market identifier: <BASE>-<DDMONYY> for a future, for example cNGN-31DEC26. Always the canonical identifier.", "example": "cNGN-31DEC26" },
           "contract_type": { "type": "string" },
           "settlement_type": { "type": "string" },
-          "base_asset_symbol": { "type": "string", "description": "The asset priced: cNGN on cNGN-30NOV26, EURC on EURC-30NOV26.", "example": "cNGN" },
+          "base_asset_symbol": { "type": "string", "description": "The asset priced: cNGN on cNGN-31DEC26, EURC on EURC-31DEC26.", "example": "cNGN" },
           "quote_asset_symbol": { "type": "string", "description": "The asset prices are quoted in: USDC.", "example": "USDC" },
           "expiry_timestamp": { "type": "integer", "description": "Unix seconds at which the series expires. It is also the sub_id." },
-          "display_name": { "type": "string", "description": "Human-readable pair name. It equals the market identifier. Use market as the identifier; this is for display.", "example": "cNGN-30NOV26" },
+          "display_name": { "type": "string", "description": "Human-readable pair name. It equals the market identifier. Use market as the identifier; this is for display.", "example": "cNGN-31DEC26" },
           "display_label": { "type": "string", "description": "Unit of every price on the market.", "example": "USDC per cNGN" },
           "tick_size": { "type": "string", "description": "Smallest price increment. Order prices are normalized against it." },
           "min_size": { "type": "string", "description": "Smallest tradable size. Order amounts are normalized against it, and an amount below it normalizes to zero and is rejected.", "example": "1" },
-          "contract_multiplier": { "type": "string", "description": "The base per contract: 1000000 on cNGN-30NOV26.", "example": "1000000" },
+          "contract_multiplier": { "type": "string", "description": "The base per contract: 1000000 on cNGN-31DEC26.", "example": "1000000" },
           "settlement_note": { "type": "string" },
           "asset_address": { "type": "string" },
           "sub_id": { "type": "string" },
@@ -881,7 +1106,7 @@
           "display_semantics": { "type": "string", "enum": ["direct", "vol_percent"], "description": "Interpretation of the displayed price. Mirrors display_price_kind." },
           "last_trade_timestamp": { "type": "integer", "description": "Unix seconds of the most recent fill." },
           "ui_price_unit": { "type": "string", "description": "Unit of a price. The same as engine_price_unit.", "example": "USDC per cNGN" },
-          "ui_size_unit": { "type": "string", "description": "Unit of a size: 1,000 cNGN of notional on cNGN-30NOV26. One unit is 0.001 contract.", "example": "1,000 cNGN of notional (1,000,000 cNGN a contract)" },
+          "ui_size_unit": { "type": "string", "description": "Unit of a size: 1,000 cNGN of notional on cNGN-31DEC26. One unit is 0.001 contract.", "example": "1,000 cNGN of notional (1,000,000 cNGN a contract)" },
           "ui_side_meaning": { "type": "string", "description": "What each side does in the base. A BUY (long) gains when the base strengthens against USD, a SELL (short) when it weakens.", "example": "BUY (long) gains when cNGN strengthens against USD (more USDC per cNGN); SELL (short) gains when it weakens." },
           "engine_price_unit": { "type": "string", "description": "Unit of the raw price and limit_price fields.", "example": "USDC per cNGN" },
           "engine_amount_unit": { "type": "string", "description": "Unit of the raw desired_amount, filled_amount and size fields.", "example": "1,000 cNGN of notional" },
@@ -891,7 +1116,7 @@
           "trade_module_address": { "type": "string", "description": "The TradeModule an order for this market must name in action_json.module. Every future shares it." },
           "quote_asset_address": { "type": "string", "description": "The USDC CashAsset: what fees, margin and variation margin on a future are paid in." },
           "margin_manager_address": { "type": "string", "description": "The MarginEngine: the manager a trading account for this market must be under. Every future shares it." },
-          "amount_scale": { "type": "string", "description": "What one unit of size is signed as in action_json.data: 1e15 on a future (0.001 contract, which is 1,000 cNGN on cNGN-30NOV26).", "example": "1000000000000000" },
+          "amount_scale": { "type": "string", "description": "What one unit of size is signed as in action_json.data: 1e15 on a future (0.001 contract, which is 1,000 cNGN on cNGN-31DEC26).", "example": "1000000000000000" },
           "fill_band_enforced": { "type": "boolean", "description": "Futures only, always true: the venue admits an order and fills it only inside the fill band, as the chain does." },
           "fill_band_low": { "type": "string", "description": "Futures only: the lowest price, in USDC per unit of the base, the chain accepts a fill at now. Omitted while the band cannot be read.", "example": "0.000630765282229334" },
           "fill_band_high": { "type": "string", "description": "Futures only: the highest price, in USDC per unit of the base, the chain accepts a fill at now. Omitted while the band cannot be read.", "example": "0.00074599555457997" },
@@ -1035,7 +1260,7 @@
         "description": "A future series as the chain has it. Prices are USDC per unit of the base, up to 18 decimal places (cNGN per USDC on the retired USDC-cNGN-30NOV26). An absent optional field could not be read: treat it as unknown, not as zero.",
         "required": ["expiry_timestamp", "band_status", "updated_at"],
         "properties": {
-          "expiry_timestamp": { "type": "integer", "description": "Unix seconds the series expires and settles. Also its sub_id.", "example": 1796047200 },
+          "expiry_timestamp": { "type": "integer", "description": "Unix seconds the series expires and settles. Also its sub_id.", "example": 1798725600 },
           "last_trade_time": { "type": "integer", "description": "Unix seconds after which no order is accepted and nothing fills. One hour before expiry.", "example": 1796043600 },
           "listed": { "type": "boolean", "description": "The series is listed on its FutureAsset." },
           "settled": { "type": "boolean", "description": "The series has settled." },
@@ -1307,8 +1532,8 @@
         "description": "One futures position. An absent field is unknown, not zero.",
         "required": ["market", "sub_id"],
         "properties": {
-          "market": { "type": "string", "example": "cNGN-30NOV26" },
-          "sub_id": { "type": "string", "description": "The series' sub id: its expiry, in unix seconds.", "example": "1796047200" },
+          "market": { "type": "string", "example": "cNGN-31DEC26" },
+          "sub_id": { "type": "string", "description": "The series' sub id: its expiry, in unix seconds.", "example": "1798725600" },
           "status": {
             "type": "string",
             "enum": ["trading", "closing", "settled"],
@@ -1355,7 +1580,7 @@
         "properties": {
           "error": { "type": "string", "enum": ["unknown_market"] },
           "message": { "type": "string", "description": "no such market: <identifier> when the symbol or asset_address + sub_id matched nothing; symbol or asset_address is required when the request named no market.", "example": "no such market: NOPE" },
-          "markets": { "type": "array", "items": { "type": "string" }, "description": "The canonical identifiers the venue accepts, in listing order. Deprecated aliases are accepted but not listed.", "example": ["cNGN-30NOV26", "EURC-30NOV26"] }
+          "markets": { "type": "array", "items": { "type": "string" }, "description": "The canonical identifiers the venue accepts, in listing order. Deprecated aliases are accepted but not listed.", "example": ["cNGN-31DEC26", "EURC-31DEC26"] }
         }
       },
       "BookDepthLevel": {
@@ -1390,17 +1615,17 @@
         "properties": {
           "market": {
             "type": "string",
-            "example": "cNGN-30NOV26"
+            "example": "cNGN-31DEC26"
           },
           "book": {
             "type": "string",
             "description": "The OnchainBook address.",
-            "example": "0x5a35f149005ce74b874f7cf07cc2618bfa4f8bd4"
+            "example": "0x22b2c34c49cf124d2eb8303f76b480470f36d3d1"
           },
           "market_id": {
             "type": "integer",
             "description": "The series' market id on the book.",
-            "example": 1
+            "example": 2
           },
           "bids": {
             "type": "array",
@@ -1416,9 +1641,256 @@
               "$ref": "#/components/schemas/BookDepthLevel"
             }
           },
+          "resting": {
+            "type": "object",
+            "description": "Resting limit orders as price levels, up to 20 a side. The ladder already counts them.",
+            "properties": {
+              "bids": { "type": "array", "items": { "$ref": "#/components/schemas/RestingLevel" } },
+              "asks": { "type": "array", "items": { "$ref": "#/components/schemas/RestingLevel" } }
+            }
+          },
           "read_at": {
             "type": "integer",
             "description": "Unix seconds of the chain read."
+          }
+        }
+      },
+      "RestingLevel": {
+        "type": "object",
+        "properties": {
+          "price": {
+            "type": "string",
+            "example": "0.00068"
+          },
+          "contracts": {
+            "type": "string",
+            "example": "0.5"
+          },
+          "orders": {
+            "type": "integer",
+            "example": 1
+          }
+        }
+      },
+      "BookOrder": {
+        "type": "object",
+        "properties": {
+          "book": {
+            "type": "string"
+          },
+          "market_id": {
+            "type": "string",
+            "example": "2"
+          },
+          "order_id": {
+            "type": "string"
+          },
+          "market": {
+            "type": "string",
+            "example": "cNGN-31DEC26"
+          },
+          "subaccount_id": {
+            "type": "string"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "buy",
+              "sell"
+            ]
+          },
+          "price": {
+            "type": "string",
+            "description": "USDC per unit of the base."
+          },
+          "size": {
+            "type": "string",
+            "description": "Order units, as on GET /trades."
+          },
+          "remaining": {
+            "type": "string"
+          },
+          "remaining_contracts": {
+            "type": "string"
+          },
+          "reduce_only": {
+            "type": "boolean"
+          },
+          "expires_at": {
+            "type": "integer",
+            "nullable": true
+          },
+          "status": {
+            "type": "string"
+          },
+          "replaced_by": {
+            "type": "string",
+            "nullable": true,
+            "description": "The new order id after a larger size or new expiry."
+          },
+          "posted_at": {
+            "type": "integer"
+          },
+          "closed_at": {
+            "type": "integer",
+            "nullable": true
+          }
+        }
+      },
+      "BookOrdersResponse": {
+        "type": "object",
+        "properties": {
+          "subaccount_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookOrder"
+            }
+          }
+        }
+      },
+      "CustodianTake": {
+        "type": "object",
+        "required": [
+          "account_id",
+          "book",
+          "market_id",
+          "is_buy",
+          "amount",
+          "limit_price",
+          "min_fill",
+          "max_fee",
+          "deadline",
+          "max_levels",
+          "reduce_only",
+          "nonce"
+        ],
+        "properties": {
+          "account_id": {
+            "type": "string"
+          },
+          "book": {
+            "type": "string"
+          },
+          "market_id": {
+            "type": "string"
+          },
+          "is_buy": {
+            "type": "boolean"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "limit_price": {
+            "type": "string"
+          },
+          "min_fill": {
+            "type": "string"
+          },
+          "max_fee": {
+            "type": "string"
+          },
+          "deadline": {
+            "type": "string"
+          },
+          "max_levels": {
+            "type": "integer"
+          },
+          "reduce_only": {
+            "type": "boolean"
+          },
+          "nonce": {
+            "type": "string"
+          }
+        }
+      },
+      "CustodianRequest": {
+        "type": "object",
+        "required": [
+          "call"
+        ],
+        "properties": {
+          "call": {
+            "type": "string",
+            "enum": [
+              "open_account",
+              "deposit_with_permit",
+              "take",
+              "withdraw_for",
+              "exit_for",
+              "set_trading_key_for"
+            ]
+          },
+          "take": {
+            "$ref": "#/components/schemas/CustodianTake"
+          },
+          "signature": {
+            "type": "string"
+          },
+          "reports": {
+            "type": "string"
+          },
+          "wallet": {
+            "type": "string"
+          },
+          "account_id": {
+            "type": "string"
+          },
+          "asset": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "permit_deadline": {
+            "type": "string"
+          },
+          "r": {
+            "type": "string"
+          },
+          "s": {
+            "type": "string"
+          },
+          "nonce": {
+            "type": "string"
+          },
+          "deadline": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "valid_until": {
+            "type": "string"
+          },
+          "v": {
+            "type": "integer"
+          }
+        }
+      },
+      "CustodianAccountsResponse": {
+        "type": "object",
+        "properties": {
+          "wallet": {
+            "type": "string"
+          },
+          "custodian": {
+            "type": "string",
+            "example": "0x082e3ad31d198fe4e04bd7ade5320b380dfa062c"
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "64"
+            ]
           }
         }
       },

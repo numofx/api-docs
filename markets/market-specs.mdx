@@ -3,13 +3,13 @@ title: "Market specs"
 description: "Contract specifications for the cNGN future"
 ---
 
-These are the specs for the `cNGN-30NOV26` future. The venue also lists `EURC-30NOV26`: see
+These are the specs for the `cNGN-31DEC26` future. The venue also lists `EURC-31DEC26`: see
 [Futures](/futures) for its contract size, fee and margin. Read the live values for every market from
 [`GET /markets`](/api-reference/endpoint/get) rather than hard-coding them.
 
 ## Specs
 
-| | `cNGN-30NOV26` |
+| | `cNGN-31DEC26` |
 | --- | --- |
 | Type | Cash-settled dated future |
 | Base / quote | cNGN / USDC |
@@ -28,8 +28,8 @@ These are the specs for the `cNGN-30NOV26` future. The venue also lists `EURC-30
 
 | | Value |
 | --- | --- |
-| Expiry | 2026-11-30 14:00 UTC (`expiry_timestamp` 1796047200) |
-| Last trade | 2026-11-30 13:00 UTC, one hour before expiry |
+| Expiry | 2026-12-31 14:00 UTC (`expiry_timestamp` 1798725600) |
+| Last trade | 2026-12-31 13:00 UTC, one hour before expiry |
 | Settlement price | Time-weighted average of the [index](/markets/index-price) over the last hour |
 | Settled in | USDC, through [variation margin](/futures#variation-margin) |
 
@@ -42,7 +42,7 @@ A new series gets a new identifier, `<BASE>-<DDMONYY>`, and its own expiry.
 
 ## Signing scales
 
-| | `cNGN-30NOV26` |
+| | `cNGN-31DEC26` |
 | --- | --- |
 | `amount_scale` | 1e15 (0.001 contract, 1,000 cNGN) |
 | `limitPrice` | price × 1e18 |

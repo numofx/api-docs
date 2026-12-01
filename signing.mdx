@@ -123,7 +123,7 @@ never matches.
   itself: the price is divided by the instrument's tick size, and the amount by its minimum
   size.
 
-So a bid for one `cNGN-30NOV26` contract at 0.00072 is `limit_price: "0.00072"` and
+So a bid for one `cNGN-31DEC26` contract at 0.00072 is `limit_price: "0.00072"` and
 `desired_amount: "1000"` in the body, while `data` holds `720000000000000` and
 `1000000000000000000`.
 
@@ -145,9 +145,9 @@ const TRADE_MODULE = '0xDea968188598BA0E3F58A56C0fdfF338C74F699f' // trade_modul
 
 const account = privateKeyToAccount(process.env.PRIVATE_KEY as `0x${string}`)
 
-// A cNGN-30NOV26 buy of one contract (1,000,000 cNGN) at 0.00072 USDC per cNGN.
+// A cNGN-31DEC26 buy of one contract (1,000,000 cNGN) at 0.00072 USDC per cNGN.
 const asset = '0xcacee66ad41fd1472a47d7d5fe372ffbfac9aa75'      // asset_address from GET /markets
-const subId = 1796047200n              // sub_id from GET /markets: the series' expiry
+const subId = 1798725600n              // sub_id from GET /markets: the series' expiry
 const limitPrice = 720000000000000n    // 0.00072 x 1e18
 const desiredAmount = 1000000000000000000n // 1000 units x amount_scale (1e15): one contract
 // The most this fill may charge you, PER UNIT FILLED -- the contract compares
@@ -219,7 +219,7 @@ await fetch(`${MARKETS_SERVICE_URL}/orders`, {
     nonce: '1',
     side: 'buy',
     asset_address: asset,
-    sub_id: '1796047200',
+    sub_id: '1798725600',
     // human decimals here — the signed `data` above keeps the wei values
     desired_amount: formatUnits(desiredAmount, 15),
     limit_price: formatUnits(limitPrice, 18),

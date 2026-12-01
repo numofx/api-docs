@@ -1,0 +1,45 @@
+---
+title: 'Relay a custodian call'
+openapi: 'POST /custodian'
+---
+
+Relays a signed call to the `BookCustodian` (`0x082e3Ad31D198fE4e04bD7ade5320B380DFA062C`), which holds accounts for wallets so the [onchain book](/onchain-book) can act on them. The venue submits it and pays the gas. Only your wallet can withdraw, and `exit` returns the account to it at any time.
+
+Signatures are EIP-712, domain `NumoBookCustodian`, version `1`, chain 8453, the custodian as verifying contract.
+
+| `call` | Body | Signed type |
+| --- | --- | --- |
+| `open_account` | `wallet` | none |
+| `deposit_with_permit` | `account_id`, `asset`, `amount`, `permit_deadline`, `v`, `r`, `s` (the token's permit) | none |
+| `take` | `take`, `signature`, optional `reports` | `Take(uint256 accountId,address book,uint256 marketId,bool isBuy,uint256 amount,uint256 limitPrice,uint256 minFill,uint256 maxFee,uint64 deadline,uint16 maxLevels,bool reduceOnly,uint256 nonce)` |
+| `withdraw_for` | `account_id`, `asset`, `amount`, `nonce`, `deadline`, `signature` | `Withdraw(uint256 accountId,address asset,uint256 amount,uint256 nonce,uint64 deadline)` |
+| `exit_for` | `account_id`, `nonce`, `deadline`, `signature` | `Exit(uint256 accountId,uint256 nonce,uint64 deadline)` |
+| `set_trading_key_for` | `wallet`, `key`, `valid_until`, `nonce`, `deadline`, `signature` | `SetTradingKey(address wallet,address key,uint64 validUntil,uint256 nonce,uint64 deadline)` |
+
+`take` carries the `Take` fields in snake case. Its `deadline` is at most 10 minutes ahead; other deadlines at most one hour. Self-trades abort. Numbers are decimal strings.
+
+```json
+{
+  "call": "take",
+  "take": {
+    "account_id": "64", "book": "0x22B2c34c49Cf124D2eb8303F76b480470f36D3D1", "market_id": "2",
+    "is_buy": true, "amount": "1000000000000000000", "limit_price": "700000000000000",
+    "min_fill": "1000000000000000000", "max_fee": "1050000000000000000", "deadline": "1798300060",
+    "max_levels": 255, "reduce_only": false, "nonce": "1"
+  },
+  "signature": "0x…"
+}
+```
+
+## Errors
+
+| Status | Meaning |
+| --- | --- |
+| `400` | Invalid request, a book or asset not allowed, or the custodian does not hold the account. |
+| `409` | The withdrawal would take the account's cash below zero. |
+| `422` | The simulation reverted. `revert` names it, such as `BC_BadSignature`, `BC_NonceUsed` or `OB_BelowMinFill`. |
+| `429` | One call in progress per wallet, and a rate limit. |
+| `502` | Outcome unknown. Check the account before trying again. |
+| `503` | Custodian calls are off, or a read failed. |
+
+A **200** carries the receipt, and `account_id` for `open_account`.
