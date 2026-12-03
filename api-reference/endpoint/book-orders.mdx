@@ -3,16 +3,17 @@ title: 'List onchain book orders'
 openapi: 'GET /book-orders'
 ---
 
-Lists a subaccount's resting orders on the [onchain book](/onchain-book#rest-a-limit-order), newest first. Public: the book's events are on chain. About 20 blocks behind the chain.
+Lists a subaccount's resting orders on the [onchain book](/onchain-book#rest-a-limit-order), newest first. Public, readable from a browser (CORS). About 20 blocks behind the chain.
 
-`status` is `open` (default), `closed` or `all`. `limit` is 1 to 500, default 100. Filter to one series with `symbol`.
+`status` is `open` (default: every order still on the book), `closed` or `all`. `limit` is 1 to 500, default 100. Filter to one series with `symbol`.
 
 | Field | Meaning |
 | --- | --- |
 | `order_id` | The book's order id. |
 | `side` | `buy` or `sell`. |
 | `price` | USDC per unit of the base. |
-| `size`, `remaining` | In order units, as on `GET /trades`. |
+| `size`, `remaining` | In order units, as on `GET /trades`. There is no `amount` field. |
 | `remaining_contracts` | `remaining` in contracts. |
-| `expires_at` | The order's expiry, or `null`. An open order past it stays listed until a take removes it. |
+| `expires_at` | The order's expiry in Unix seconds, or `null` (good till cancelled). |
+| `status` | `open`, or `expired` once past `expires_at`. An expired order stays on the book, unfilled, until you cancel it or a take removes it; then `closed_at` is set. Closed orders: `filled`, `replaced`, `cancelled`, `expired`, `self_trade`, `nothing_to_reduce`, `purged`. |
 | `replaced_by` | The new order id after a larger size or new expiry. |

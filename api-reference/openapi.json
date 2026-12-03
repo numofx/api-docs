@@ -1856,10 +1856,12 @@
           },
           "expires_at": {
             "type": "integer",
-            "nullable": true
+            "nullable": true,
+            "description": "Unix seconds; null for good-till-cancel."
           },
           "status": {
-            "type": "string"
+            "type": "string",
+            "description": "open; expired once past expires_at (on the book until removed; closed_at null until then); closed: filled, replaced, cancelled, expired, self_trade, nothing_to_reduce, purged."
           },
           "replaced_by": {
             "type": "string",
