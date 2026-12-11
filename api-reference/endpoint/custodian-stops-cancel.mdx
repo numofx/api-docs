@@ -1,0 +1,8 @@
+---
+title: 'Cancel a stop loss'
+openapi: 'POST /custodian/stops/cancel'
+---
+
+Takes an armed stop off the watcher. The wallet signs `CancelStop(uint256 accountId,uint256 nonce,uint64 deadline)` (domain as for [`POST /custodian`](/api-reference/endpoint/custodian)), with `nonce` the stop's and a deadline within 10 minutes. Returns `409` while the stop is being relayed.
+
+The stop's own signature stays valid on chain until its deadline. To void it, call `BookCustodian.cancelNonce(nonce)`.

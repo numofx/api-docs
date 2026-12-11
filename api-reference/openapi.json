@@ -576,6 +576,305 @@
         }
       }
     },
+    "/custodian/stops": {
+      "post": {
+        "tags": [
+          "Markets service"
+        ],
+        "summary": "Arm a stop loss",
+        "operationId": "armCustodianStop",
+        "description": "Holds a wallet-signed reduce-only FillOrKill act until the book's average price to close its full size reaches trigger_price, then relays it.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "action",
+                  "signature",
+                  "trigger_price"
+                ],
+                "properties": {
+                  "action": {
+                    "type": "object",
+                    "description": "For call act: a resting order placed, changed or cancelled.",
+                    "properties": {
+                      "account_id": {
+                        "type": "string"
+                      },
+                      "module": {
+                        "type": "string",
+                        "description": "The book."
+                      },
+                      "data": {
+                        "type": "string",
+                        "description": "abi.encode(action, args), hex."
+                      },
+                      "grants": {
+                        "type": "array",
+                        "maxItems": 4,
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "asset": {
+                              "type": "string"
+                            },
+                            "sub_id": {
+                              "type": "string"
+                            },
+                            "positive": {
+                              "type": "string"
+                            },
+                            "negative": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      },
+                      "persist": {
+                        "type": "boolean"
+                      },
+                      "nonce": {
+                        "type": "string"
+                      },
+                      "deadline": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "signature": {
+                    "type": "string",
+                    "description": "The account's wallet's, not a trading key's."
+                  },
+                  "trigger_price": {
+                    "type": "string",
+                    "description": "USDC per base, 18 decimals."
+                  },
+                  "trigger_source": {
+                    "type": "string",
+                    "enum": ["book", "index", "mark"],
+                    "description": "What trigger_price is compared with. book (the default): the book's average price to close the stop."
+                  },
+                  "keep_armed": {
+                    "type": "boolean",
+                    "description": "Stay armed while there is no position on the stop's side."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The armed stop",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustodianStop"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid stop or signature, or the custodian does not hold the account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The stop already exists, or the wallet has 20 stops armed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests for this wallet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Stop losses are off, or a read failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Markets service"
+        ],
+        "summary": "List stop losses",
+        "operationId": "listCustodianStops",
+        "description": "The wallet's 50 latest stops, newest first, every status.",
+        "parameters": [
+          {
+            "name": "wallet",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The wallet address."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The stops",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "wallet": {
+                      "type": "string"
+                    },
+                    "stops": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CustodianStop"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "wallet must be an address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Stop losses are off, or a read failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/custodian/stops/health": {
+      "get": {
+        "tags": ["Markets service"],
+        "summary": "Stop-loss watcher health",
+        "operationId": "custodianStopsHealth",
+        "description": "200 while the watcher completed a pass in the last 15 seconds, else 503.",
+        "responses": {
+          "200": {"description": "The watcher is up", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CustodianStopsHealth"}}}},
+          "503": {"description": "The watcher is stale, or stop losses are off", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CustodianStopsHealth"}}}}
+        }
+      }
+    },
+    "/custodian/stops/cancel": {
+      "post": {
+        "tags": [
+          "Markets service"
+        ],
+        "summary": "Cancel a stop loss",
+        "operationId": "cancelCustodianStop",
+        "description": "Takes an armed stop off the watcher, on the wallet's signed CancelStop.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "account_id",
+                  "nonce",
+                  "deadline",
+                  "signature"
+                ],
+                "properties": {
+                  "account_id": {
+                    "type": "string"
+                  },
+                  "nonce": {
+                    "type": "string"
+                  },
+                  "deadline": {
+                    "type": "string"
+                  },
+                  "signature": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The cancelled stop",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustodianStop"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or signature",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not armed, or being relayed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Stop losses are off, or a read failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/candles": {
       "get": {
         "tags": ["Markets service"],
@@ -2056,6 +2355,75 @@
             "type": "string"
           },
           "v": {
+            "type": "integer"
+          }
+        }
+      },
+      "CustodianStopsHealth": {
+        "type": "object",
+        "properties": {
+          "status": {"type": "string", "enum": ["ok", "stale", "off"]},
+          "last_tick_at": {"type": "string"},
+          "last_tick_age_seconds": {"type": "number"},
+          "armed": {"type": "integer"},
+          "watch_period_seconds": {"type": "number"}
+        }
+      },
+      "CustodianStop": {
+        "type": "object",
+        "properties": {
+          "account_id": {
+            "type": "string"
+          },
+          "book": {
+            "type": "string"
+          },
+          "market_id": {
+            "type": "string"
+          },
+          "side": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "trigger_price": {
+            "type": "string"
+          },
+          "trigger_source": {
+            "type": "string"
+          },
+          "keep_armed": {
+            "type": "boolean"
+          },
+          "limit_price": {
+            "type": "string"
+          },
+          "deadline": {
+            "type": "string"
+          },
+          "nonce": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "last_error": {
+            "type": "string"
+          },
+          "tx_hash": {
+            "type": "string"
+          },
+          "triggered_at": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "attempts": {
             "type": "integer"
           }
         }

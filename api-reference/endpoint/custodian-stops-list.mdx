@@ -1,0 +1,16 @@
+---
+title: 'List stop losses'
+openapi: 'GET /custodian/stops'
+---
+
+Lists the wallet's 50 latest stops, newest first, in any status. Prices are in USDC per base and amounts in contracts.
+
+| `status` | Meaning |
+| --- | --- |
+| `armed` | Watched. |
+| `firing` | Being relayed. |
+| `filled` | Landed; see `tx_hash`. |
+| `cancelled` | Cancelled by the wallet. |
+| `expired` | Past its deadline or the series' last trade time. |
+| `spent` | Its nonce was used elsewhere. |
+| `closed` | There was no position left to reduce. |

@@ -1,0 +1,10 @@
+---
+title: 'Stop-loss watcher health'
+openapi: 'GET /custodian/stops/health'
+---
+
+`200` with `status` `ok` while the watcher has completed a pass over the armed stops in the last 15 seconds. Otherwise `503`, with `status` `stale`, or `off` if stop losses are off.
+
+```json
+{ "status": "ok", "last_tick_at": "2026-12-12T01:10:05Z", "last_tick_age_seconds": 2.1, "armed": 4, "watch_period_seconds": 5 }
+```
