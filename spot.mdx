@@ -1,0 +1,28 @@
+---
+title: "Spot swaps"
+description: "Swap USDC, cNGN and EURC on Base at today's rate"
+---
+
+Swap USDC, cNGN and EURC on [app.numofx.com](https://app.numofx.com) under **Now**. A swap is one transaction
+from your wallet. It needs no trading account or collateral.
+
+## Routing
+
+The [0x Swap API](https://0x.org/docs) routes each swap across Base liquidity, including Numo's cNGN/USDC vault
+on [BaiBai](https://docs.baibai.cx/takers/overview).
+
+| Token | Address on Base |
+| --- | --- |
+| USDC | `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` |
+| cNGN | `0x46C85152bFe9f96829aA94755D9f915F9B10EF5F` |
+| EURC | `0x60a3E35Cc302bFA44Cb288Bc5a4F316Fdb1adb42` |
+
+## Fees
+
+0x takes a volume fee, shown before you sign. Numo charges none. You pay Base gas.
+
+## Swaps and the exchange
+
+- To fix a rate for a later date, use a [future](/futures).
+- Swapped tokens land in your wallet. [Deposit](/api-reference/endpoint/deposits) them to use as collateral.
+- The exchange lists no spot market, and swaps have no Numo API endpoint.

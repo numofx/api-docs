@@ -33,6 +33,7 @@
             "pages": [
               "index",
               "futures",
+              "spot",
               "onchain-book"
             ]
           },
@@ -178,7 +179,6 @@
   },
   "redirects": [
     { "source": "/api-reference/endpoint/webhook", "destination": "/matching/matching-engine" },
-    { "source": "/spot", "destination": "/futures" },
     { "source": "/api-reference/endpoint/integrations-tickers", "destination": "/api-reference/endpoint/get" },
     { "source": "/api-reference/endpoint/integrations-orderbook", "destination": "/api-reference/endpoint/book" },
     { "source": "/api-reference/endpoint/integrations-trades", "destination": "/api-reference/endpoint/trades" }
