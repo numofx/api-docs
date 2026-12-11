@@ -29,7 +29,7 @@
   `GET /book-depth` quotes the book; `GET /book-orders` lists resting orders; `GET /book-fills` an account's book fills. The v2 books are retired. The off-chain matcher (`POST /orders`) has no market maker; say so
   wherever a page shows it as the way to trade.
 - Exchange spot markets (`cNGN-USDC`, `EURC-USDC`) and `/integrations/*` were delisted 2026-11-19. Spot is
-  now the app's **Now** swap via 0x, which routes through Numo's BaiBai vault (`spot.mdx`). Keep it brief.
+  now the app's **Swap** tab via 0x, which routes through Numo's BaiBai vault (`spot.mdx`). Keep it brief.
   The cNGN and EURC escrows remain collateral assets.
 - `USDC-cNGN-30NOV26` is the retired, close-only series, quoted in cNGN per USDC. Mention it only to
   say so.
