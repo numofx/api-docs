@@ -88,7 +88,7 @@ The contract size is `contract_multiplier` on [`GET /markets`](/api-reference/en
 
 You need a trading account that **your wallet owns**, under the MarginEngine. An account opened
 through [`POST /deposits`](/api-reference/endpoint/deposits) is held by the venue's `Matching` contract
-for the off-chain matcher, so it cannot take from the book. Open your own instead. Each step is one
+for the off-chain matcher, so it can take only through [`POST /book-takes`](/api-reference/endpoint/book-takes). To take directly, open your own. Each step is one
 transaction from your wallet, and the first three are needed only once.
 
 <Steps>
@@ -158,7 +158,7 @@ await send({
 ```
 
 The account holds USDC as [collateral](/collateral). The MarginEngine requires initial margin after
-each take: 25% of notional on `cNGN-31DEC26`, 6% on `EURC-31DEC26`. See [Margin](/futures#margin).
+each take: 25% of notional on `cNGN-31DEC26`, 15% on `EURC-31DEC26`. See [Margin](/futures#margin).
 
 ## Quote, then take
 

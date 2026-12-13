@@ -4,7 +4,7 @@ description: "Trade the cash-settled cNGN and EURC futures: discovery, order ent
 ---
 
 Numo's futures are dated and cash settled in USDC. Every price is
-**USDC per unit of the base**, about `0.00072` for cNGN. A **long** (`buy`) gains when the base
+**USDC per unit of the base**, about `0.00067` for cNGN. A **long** (`buy`) gains when the base
 strengthens against the dollar. A **short** (`sell`) gains when it weakens. Read this before
 integrating against a future.
 
@@ -12,7 +12,7 @@ integrating against a future.
 
 Each series is a `FutureAsset` series on Base under the **MarginEngine**, the risk manager that
 holds margin, settles variation margin and liquidates. A wallet uses **one trading account** under the
-MarginEngine for every series, and the [collateral](/collateral) it holds, USDC and cNGN, backs all of
+MarginEngine for every series, and the [collateral](/collateral) it holds, USDC, cNGN and EURC, backs all of
 them. Your first [deposit](/api-reference/endpoint/deposits) opens the account.
 
 A series is listed as `<BASE>-<DDMONYY>`, named for its expiry date:
@@ -27,8 +27,8 @@ A series is listed as `<BASE>-<DDMONYY>`, named for its expiry date:
 | `amount_scale`        | `1000000000000000` (1e15)       | `1000000000000000` (1e15)       |
 | `taker_fee_bps`       | `15`                            | `5`                             |
 | `maker_fee_bps`       | `0`                             | `0`                             |
-| Initial margin        | 25%                             | 6%                              |
-| Maintenance margin    | 15%                             | 4%                              |
+| Initial margin        | 25%                             | 15%                             |
+| Maintenance margin    | 15%                             | 10%                             |
 
 Discover series from `GET /markets` rather than hard-coding one. A new series gets a new
 identifier, a new `sub_id` and its own expiry.
@@ -156,15 +156,15 @@ Liquidations and the close-out at expiry move positions at the mark and are not 
 
 ## Margin
 
-Margin is held under the MarginEngine in USDC cash and cNGN. USDC counts at par. cNGN counts at its
-base margin factor (`0.5`), valued at the index. Futures margin is charged on the position's **notional
+Margin is held under the MarginEngine in USDC cash, cNGN and EURC. USDC counts at par. cNGN counts at its
+base margin factor (`0.5`) and EURC at `0.9` (`0.72` toward initial margin), each valued at its index. Futures margin is charged on the position's **notional
 at the mark**, |contracts| × contract size × mark, so it moves with the price. It is gross, with no
 offset between series or against other positions:
 
 | Requirement        | `cNGN-31DEC26` | `EURC-31DEC26` | What it means                                                         |
 | ------------------ | -------------- | -------------- | --------------------------------------------------------------------- |
-| Initial margin     | 25%            | 6%             | What a new or larger position must leave in surplus.                  |
-| Maintenance margin | 15%            | 4%             | What an open position must keep. Below it, the account is liquidated through the auction. |
+| Initial margin     | 25%            | 15%            | What a new or larger position must leave in surplus.                  |
+| Maintenance margin | 15%            | 10%            | What an open position must keep. Below it, the account is liquidated through the auction. |
 
 While cNGN trades below its depeg threshold, the MarginEngine adds a penalty to initial margin.
 
@@ -200,8 +200,8 @@ Trading stops at `last_trade_time`: one hour before expiry on `cNGN-31DEC26`, 30
 `EURC-31DEC26`. From then on only the MarginEngine moves
 positions, through liquidations and the close-out.
 
-The settlement price is the time-weighted average of the index over the fixing window, the last
-hour before expiry. Each open position is closed out at it, and the final variation margin is paid
+The settlement price is the time-weighted average of the index over the fixing window: the last
+hour before expiry on `cNGN-31DEC26`, the last 30 minutes on `EURC-31DEC26`. Each open position is closed out at it, and the final variation margin is paid
 in USDC. If the fixing is incomplete, a fallback price may be set after 24 hours, within 2% of the
 samples' average.
 

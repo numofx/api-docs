@@ -23,8 +23,8 @@ requirement = |contracts| × contract size × mark × rate
 | | `cNGN-31DEC26` | `EURC-31DEC26` |
 | --- | --- | --- |
 | Contract size | 1,000,000 cNGN | 1,000 EURC |
-| Initial margin | 25%, plus the depeg penalty | 6% |
-| Maintenance margin | 15% | 4% |
+| Initial margin | 25%, plus the depeg penalty | 15% |
+| Maintenance margin | 15% | 10% |
 
 Requirements are **gross**. A long in one series does not offset a short in another.
 
@@ -32,6 +32,7 @@ Requirements are **gross**. A long in one series does not offset a short in anot
 
 - **USDC** counts at par.
 - **cNGN** counts at `cNGN held × index × 0.5`. The `0.5` is cNGN's base margin factor.
+- **EURC** counts at `EURC held × index × 0.9`, and at `0.72` instead of `0.9` toward initial margin.
 - **Pending variation margin** is USDC, and counts at par whether it is owed to you or by you.
 
 ## Depeg penalty

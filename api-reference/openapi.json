@@ -583,7 +583,7 @@
         ],
         "summary": "Arm a stop loss",
         "operationId": "armCustodianStop",
-        "description": "Holds a wallet-signed reduce-only FillOrKill act until the book's average price to close its full size reaches trigger_price, then relays it.",
+        "description": "Holds a wallet-signed reduce-only FillOrKill act until its trigger_source (book, the default: the book's average price to close it; index; or mark) reaches trigger_price, then relays it.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1608,10 +1608,10 @@
         "description": "Stats over the trailing 24 hours. Every field is omitted when nothing traded.",
         "properties": {
           "change": { "type": "string", "description": "Last price minus the window's first traded price, in engine price units." },
-          "high": { "type": "string", "description": "Highest price in the window, in USDC per cNGN." },
+          "high": { "type": "string", "description": "Highest price in the window, in USDC per unit of the base." },
           "last": { "type": "string", "description": "Most recent engine price in the window." },
-          "low": { "type": "string", "description": "Lowest price in the window, in USDC per cNGN." },
-          "volume": { "type": "string", "description": "Summed fill size in cNGN, the base asset." },
+          "low": { "type": "string", "description": "Lowest price in the window, in USDC per unit of the base." },
+          "volume": { "type": "string", "description": "Summed fill size in units of the base asset." },
           "quote_volume": { "type": "string", "description": "Summed fill notional (price x size) in USDC, the quote asset. Use this, not volume, for a USDC figure." }
         }
       },
@@ -1633,14 +1633,14 @@
         "required": ["expiry_timestamp", "band_status", "updated_at"],
         "properties": {
           "expiry_timestamp": { "type": "integer", "description": "Unix seconds the series expires and settles. Also its sub_id.", "example": 1798725600 },
-          "last_trade_time": { "type": "integer", "description": "Unix seconds after which no order is accepted and nothing fills. One hour before expiry.", "example": 1796043600 },
+          "last_trade_time": { "type": "integer", "description": "Unix seconds after which no order is accepted and nothing fills. One hour before expiry on cNGN, 30 minutes on EURC.", "example": 1798722000 },
           "listed": { "type": "boolean", "description": "The series is listed on its FutureAsset." },
           "settled": { "type": "boolean", "description": "The series has settled." },
           "trading_open": { "type": "boolean", "description": "Whether the matcher crosses orders. Orders still rest while it is false." },
           "trading_closed_reason": { "type": "string", "description": "Why trading_open is false. Omitted while it is true." },
-          "mark_price": { "type": "string", "description": "The mark variation margin is settled against.", "example": "1377.493377719890714283" },
-          "index_price": { "type": "string", "description": "The index the fill band is centred on.", "example": "1359.000000000001175535" },
-          "band_width": { "type": "string", "description": "The fill band's half-width as a fraction of the index: 0.1 is the index -/+ 10%. It narrows to 0.01 over the last 14 days before expiry.", "example": "0.1" },
+          "mark_price": { "type": "string", "description": "The mark variation margin is settled against.", "example": "0.000666371551482433" },
+          "index_price": { "type": "string", "description": "The index the fill band is centred on.", "example": "0.000670533786647431" },
+          "band_width": { "type": "string", "description": "The fill band's half-width as a fraction of the index: 0.1 is the index -/+ 10%. On cNGN it narrows to 0.01 over the last 14 days before expiry; on EURC from 0.03 to 0.005.", "example": "0.1" },
           "band_status": { "type": "string", "enum": ["ok", "index_stale", "unreadable"], "description": "ok when the band was read. index_stale: the index feed is past its heartbeat, so the chain refuses every fill and the venue refuses new orders. unreadable: the read failed." },
           "contract_size_usdc": { "type": "string", "description": "USDC notional of one contract. Only on the retired USDC-cNGN-30NOV26.", "example": "1000" },
           "updated_at": { "type": "string", "format": "date-time" },
@@ -1714,8 +1714,8 @@
           "order_id": { "type": "string", "description": "Your order that filled." },
           "liquidity": { "type": "string", "enum": ["taker", "maker"], "description": "taker when your order crossed the book, maker when it rested and was hit." },
           "side": { "type": "string", "enum": ["buy", "sell"], "description": "Your order's side: buy is a long in the series, sell a short." },
-          "price": { "type": "string", "description": "Price the fill executed at, in USDC per cNGN, at the engine's scale." },
-          "size": { "type": "string", "description": "Size filled, in cNGN, at the engine's scale." },
+          "price": { "type": "string", "description": "Price the fill executed at, in USDC per unit of the base, at the engine's scale." },
+          "size": { "type": "string", "description": "Size filled, in units of the base, at the engine's scale." },
           "asset_address": { "type": "string" },
           "sub_id": { "type": "string" },
           "created_at": { "type": "string", "format": "date-time" },

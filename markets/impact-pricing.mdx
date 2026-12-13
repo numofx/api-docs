@@ -25,11 +25,11 @@ If either side cannot fill 2,000 USDC, or the book is crossed, the venue uses th
 instead:
 
 ```text
-carry forward = index / (1 + 11.8% × years to expiry)
+carry forward = index / (1 + carry rate × years to expiry)
 ```
 
 Years to expiry is the seconds left until expiry divided by 365 × 86,400. The carry is simple
-interest. Priced in USDC per cNGN, the forward sits at a discount to the index.
+interest. The carry rate tracks Nigeria's short-term rates and is updated after each CBN auction. Priced in USDC per cNGN, the forward sits at a discount to the index.
 
 ## Limits on the result
 

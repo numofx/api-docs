@@ -21,7 +21,8 @@ USDT is treated as equal to USDC.
 ## How it is computed
 
 1. **Sample.** Every minute, the venue reads all three sources and takes the median. A sample is
-   discarded if any source is missing, or if any source is more than 1.5% from the median.
+   discarded if any source is more than 1.5% from the median. With one source missing, the sample is
+   taken from the other two only if they are within 0.5% of each other.
 2. **Average.** Every minute, it publishes the time-weighted average of the last five minutes of
    samples. It needs at least three samples, the newest no older than three minutes.
 3. **Publish.** It signs the average into the index feed on Base. A single update can move the
