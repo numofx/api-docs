@@ -110,8 +110,6 @@ Sign the same order into `action_json.data`, with two different scales:
   leave headroom.
 * `action_json.module` is the market's `trade_module_address`.
 
-Set `post_only: true` on a quote to make sure it is never the taker. See [Fees](/matching/fees).
-
 A fill carries its price to the chain and moves no quote leg. The account receives the position,
 and variation margin settles the gap between the fill price and the mark at once. See
 [Variation margin](#variation-margin).

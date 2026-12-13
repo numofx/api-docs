@@ -46,23 +46,24 @@ description: "Short answers to common questions about trading on Numo"
   </Accordion>
 
   <Accordion title="Why did I pay the taker fee on a resting order?">
-    The taker is the order created later, not the one that rested longer. Set `post_only` to make sure
-    you are always the maker. See [Fees](/matching/fees).
+    On the [onchain book](/onchain-book#the-fee) the taker always pays and makers pay nothing. A resting
+    order is the maker when it is taken.
   </Accordion>
 
   <Accordion title="Why isn't my order filling?">
     Common reasons:
 
-    - Its only counterparty is your own subaccount. See [Self-trade prevention](/matching/self-trade-prevention).
-    - Its `worst_fee` is lower than the fee. See [Fees](/matching/fees#the-worstfee-bound).
+    - The book cannot fill all of it at your limit price (`OB_BelowMinFill`). See
+      [Why a take reverts](/onchain-book#why-a-take-reverts).
+    - Its `maxFee` is lower than the fee. See [The fee](/onchain-book#the-fee).
     - On a future, the index is stale or the price is outside the [fill band](/futures#the-fill-band).
     - On a future, your account is short of margin. See
       [Pre-trade margin check](/risk/margin-math#pre-trade-margin-check).
   </Accordion>
 
   <Accordion title="Are there market orders?">
-    No. Every order is a limit order. To trade at once, price through the other side of the book. See
-    [Order types](/matching/order-types).
+    A `FillOrKill` take on the [onchain book](/onchain-book) trades at once: it fills all of its size
+    at your limit or better, or nothing.
   </Accordion>
 
   <Accordion title="What happens if my account falls below maintenance margin?">

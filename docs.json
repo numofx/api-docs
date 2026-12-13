@@ -45,16 +45,6 @@
             ]
           },
           {
-            "group": "Matching engine",
-            "pages": [
-              "matching/matching-engine",
-              "matching/order-book",
-              "matching/self-trade-prevention",
-              "matching/order-types",
-              "matching/fees"
-            ]
-          },
-          {
             "group": "Margin and risk",
             "pages": [
               "risk/margin-math",
@@ -182,7 +172,9 @@
     }
   },
   "redirects": [
-    { "source": "/api-reference/endpoint/webhook", "destination": "/matching/matching-engine" },
+    { "source": "/api-reference/endpoint/webhook", "destination": "/onchain-book" },
+    { "source": "/matching/fees", "destination": "/onchain-book#the-fee" },
+    { "source": "/matching/:slug*", "destination": "/onchain-book" },
     { "source": "/api-reference/endpoint/integrations-tickers", "destination": "/api-reference/endpoint/get" },
     { "source": "/api-reference/endpoint/integrations-orderbook", "destination": "/api-reference/endpoint/book" },
     { "source": "/api-reference/endpoint/integrations-trades", "destination": "/api-reference/endpoint/trades" }

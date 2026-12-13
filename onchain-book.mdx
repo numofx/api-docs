@@ -73,7 +73,15 @@ A take is described by a `TakeOrder`:
 
 ### The fee
 
-The fee is the taker fee rate × notional. On one `cNGN-31DEC26` contract (1,000,000 cNGN) at
+The taker pays the fee and makers pay nothing. [`GET /markets`](/api-reference/endpoint/get) reports the
+schedule as `taker_fee_bps`:
+
+| Market | Taker | Maker |
+| --- | --- | --- |
+| `cNGN-31DEC26` | 15 bps | 0 |
+| `EURC-31DEC26` | 5 bps | 0 |
+
+The fee is the taker fee rate × notional, paid from the account's USDC. On one `cNGN-31DEC26` contract (1,000,000 cNGN) at
 0.00069 USDC per cNGN, the notional is 690 USDC and the 15 bps fee is 1.035 USDC. Set `maxFee` from
 your limit price, so the bound holds at any fill inside it:
 

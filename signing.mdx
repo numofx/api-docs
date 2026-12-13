@@ -104,8 +104,7 @@ after the `0x`. `markets-service` rejects any other length with
   exactly one price.
 
   It is also not optional on a market that charges. The fee is paid by whichever order arrived
-  **later**, so resting on the book does not exempt you — see
-  [Who is the taker](/matching/fees#who-is-the-taker). A `worstFee` of `0`
+  **later**, so resting on the book does not exempt you. A `worstFee` of `0`
   against a live taker schedule reverts `TM_FeeTooHigh` on every fill you take, quietly, until
   the order expires.
 </Warning>
