@@ -33,8 +33,7 @@
             "pages": [
               "index",
               "futures",
-              "spot",
-              "onchain-book"
+              "spot"
             ]
           },
           {
@@ -42,6 +41,12 @@
             "pages": [
               "collateral",
               "subaccounts"
+            ]
+          },
+          {
+            "group": "Matching engine",
+            "pages": [
+              "onchain-book"
             ]
           },
           {
