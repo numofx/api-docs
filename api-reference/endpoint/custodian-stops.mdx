@@ -3,7 +3,7 @@ title: 'Arm a stop loss'
 openapi: 'POST /custodian/stops'
 ---
 
-Holds a wallet-signed, reduce-only `FillOrKill` place [`Act`](/onchain-book#from-a-custodian-account) until its `trigger_source` (`book`, the default: the book's average price to close it; `index`; or `mark`) reaches `trigger_price`, then relays it. With `keep_armed`, it stays armed while there is no position on its side. For a sell stop, `trigger_price` must be at or above the order's limit price. For a buy stop, at or below it. See [Stop losses](/onchain-book#stop-losses).
+Arms a wallet-signed, reduce-only `FillOrKill` place [`Act`](/onchain-book#from-a-custodian-account), relayed when `trigger_source` reaches `trigger_price`. A sell stop's trigger must be at or above its limit price; a buy stop's at or below. See [Stop losses](/onchain-book#stop-losses).
 
 ```json
 { "action": { "account_id": "64", "module": "0x22B2…D3D1", "data": "0x…", "grants": [], "persist": true, "nonce": "…", "deadline": "…" },

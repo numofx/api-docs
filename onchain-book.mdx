@@ -260,25 +260,15 @@ Or call `act` yourself from any address with gas. The signature authorizes it, n
 
 ### Stop losses
 
-A stop is a reduce-only `FillOrKill` place `Act` that your wallet signs, not a trading key, which the venue
-holds and relays once its `trigger_source` reaches `trigger_price`: `book` (the default; the book's average price to
-close it), `index` or `mark`. Arm it with
-[`POST /custodian/stops`](/api-reference/endpoint/custodian-stops), list stops with
-[`GET /custodian/stops`](/api-reference/endpoint/custodian-stops-list), and cancel with
-[`POST /custodian/stops/cancel`](/api-reference/endpoint/custodian-stops-cancel).
+A stop is a reduce-only `FillOrKill` place `Act`, signed by your wallet (not a trading key). The venue holds it and relays it when its `trigger_source` (`book`, the default; `index`; or `mark`) reaches `trigger_price`.
+[Arm](/api-reference/endpoint/custodian-stops), [list](/api-reference/endpoint/custodian-stops-list) and
+[cancel](/api-reference/endpoint/custodian-stops-cancel) stops through the API.
 
-- **Reserve its cover when you open.** The stop's own `grants` may cover only the fee on cash, never the
-  future, so the act that opens the position must also grant the stop's size on the closing side.
-- **It fills all or nothing, never past its limit.** If the book is too thin at the limit, it stays armed and
-  is retried.
-- **It closes at most its signed size,** cut to your position when it fires. With `keep_armed`, it stays armed
-  while you have no position on its side. Sign one oversized sell stop and one oversized buy stop to cover a net
-  position as it moves, with no re-signing.
-- **It fires only while the venue's watcher is up.** Check it with
-  [`GET /custodian/stops/health`](/api-reference/endpoint/custodian-stops-health). You can relay the same signed act
-  yourself through [`POST /custodian`](/api-reference/endpoint/custodian) instead.
-- **Limits:** `persist` must be `true`. The deadline must be 5 minutes to 120 days away. Each wallet can have
-  at most 20 stops armed.
+- **Grant its cover when you open.** The stop's own `grants` can cover only the fee, so the act that opens the position must grant the stop's size on the closing side.
+- **All or nothing, at its limit or better.** If the book is too thin, it stays armed and is retried.
+- **Closes at most your position.** With `keep_armed`, it stays armed while you have no position on its side, so one oversized sell stop and one oversized buy stop cover a net position as it moves.
+- **Needs the venue's watcher.** Check [its health](/api-reference/endpoint/custodian-stops-health), or relay the signed act yourself through [`POST /custodian`](/api-reference/endpoint/custodian).
+- **Limits:** `persist` must be `true`, the deadline 5 minutes to 120 days away, at most 20 armed stops per wallet.
 
 ## Use the router instead
 
