@@ -77,62 +77,10 @@ decimals. An absent optional field could not be read, so treat it as unknown, no
 | `close_only`            | `true` on a series that is winding down. See [The retired series](#the-retired-series).          |
 | `updated_at`            | When the state was read.                                                                         |
 
-## Place an order
+## Trade
 
-<Note>
-  Market makers quote the futures on the [onchain book](/onchain-book). Take from there to trade now.
-  This section describes signed orders for the venue's off-chain matcher, where no market maker quotes:
-  an order posted there rests until someone else crosses it.
-</Note>
-
-Futures take raw engine values only. `order_entry_spec` and `ui_intent` are refused on a future.
-In the body, `limit_price` is in USDC per unit of the base and `desired_amount` is in units of 0.001
-contract, both human decimals. A long of one contract (1,000,000 cNGN) at 0.00072 USDC per cNGN:
-
-```json
-{
-  "side": "buy",
-  "asset_address": "0xcacee66ad41fd1472a47d7d5fe372ffbfac9aa75",
-  "sub_id": "1798725600",
-  "limit_price": "0.00072",
-  "desired_amount": "1000",
-  "worst_fee": "1440000000000000000"
-}
-```
-
-Sign the same order into `action_json.data`, with two different scales:
-
-* `limitPrice` is the price × 1e18: `720000000000000`.
-* `desiredAmount` is the size × `amount_scale` (1e15): `1000000000000000000`, one contract.
-* `worstFee` caps the fee **per contract filled**, in USDC × 1e18. A contract's notional moves with
-  the price, so the bound does too: `price × contract size × feeRate × 1e18`. At 0.00072 a contract is
-  worth 720 USDC, so the 15 bps fee is 1.08 USDC. The example signs 20 bps (`1440000000000000000`) to
-  leave headroom.
-* `action_json.module` is the market's `trade_module_address`.
-
-A fill carries its price to the chain and moves no quote leg. The account receives the position,
-and variation margin settles the gap between the fill price and the mark at once. See
-[Variation margin](#variation-margin).
-
-`reduce_only: true` lets an order only shrink the account's position in the series. It is refused
-when the account has no position, or when the order is on the same side as the position. The
-matcher clamps each fill so it never crosses through zero.
-
-See [Authentication and signing](/signing) for building the signed payload, and
-[Create order](/api-reference/endpoint/create) for the full request body.
-
-### Orders the venue refuses
-
-The venue refuses a futures order the chain could not settle, rather than resting it as depth no
-fill can take:
-
-| Status | When                                                                                                   |
-| ------ | ------------------------------------------------------------------------------------------------------ |
-| `422`  | The signed limit is outside the fill band now. The error starts with `fill_band:` and states the band. |
-| `422`  | The account is not under the series' MarginEngine.                                                     |
-| `422`  | `reduce_only` has no position to reduce, or would increase it.                                         |
-| `409`  | The series is settled or past its last trade time.                                                     |
-| `503`  | The index is stale, or the band, the series, the account's manager or its custody could not be read. Retry shortly. |
+Makers quote the futures on the [onchain book](/onchain-book): take from it, or rest a limit order
+there. The off-chain order book is closed, and `POST /orders` answers `410`.
 
 ## The fill band
 

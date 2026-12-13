@@ -1101,7 +1101,7 @@
       "post": {
         "tags": ["Markets service"],
         "summary": "Create order",
-        "description": "Posts a signed order to the venue's off-chain matcher. No market maker quotes the futures there, so an order rests until someone crosses it. To trade now, take from the onchain book (Trade on the onchain book guide).",
+        "deprecated": true, "description": "Closed since 2026-12-13: answers 410 with error offchain_orders_closed. Trade on the onchain book (POST /book-takes, POST /custodian, or the OnchainBook contract). Past orders can still be read and cancelled.",
         "operationId": "createOrder",
         "requestBody": {
           "required": true,

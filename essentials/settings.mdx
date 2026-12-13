@@ -13,8 +13,9 @@ The service exposes these core routes:
 - `GET /markets`
 - `GET /book`
 - `GET /trades`
-- `POST /orders`
-- `POST /orders/cancel`
+- `GET /book-depth`
+- `POST /book-takes`
+- `POST /custodian`
 
 ## Market discovery
 
@@ -68,39 +69,4 @@ Every field is omitted when nothing traded in the window.
 For the fills on your own orders, with the fee paid and the settling transaction, use the signed
 [List fills](/api-reference/endpoint/fills) endpoint.
 
-## Submitting an order
-
-`POST /orders` persists a signed order after validating the embedded action payload.
-
-Required fields include:
-
-- `order_id`
-- `owner_address`
-- `signer_address`
-- `subaccount_id`
-- `recipient_id`
-- `nonce`
-- `side`
-- `asset_address`
-- `sub_id`
-- `desired_amount`
-- `limit_price`
-- `worst_fee`
-- `expiry`
-- `action_json`
-- `signature`
-
-The service rejects the order if the order metadata and `action_json` disagree on owner, signer, subaccount, or nonce.
-
-## Cancelling an order
-
-Use `POST /orders/cancel` with:
-
-- `owner_address`
-- `nonce`
-- `signer_address`
-- `expiry`
-- `signature`
-
-Cancellation is owner-and-nonce based, not order-id based, and the owner must sign it. See
-[Cancel an order](/signing#cancel-an-order).
+The off-chain order book is closed: `POST /orders` answers `410`. Trade on the [onchain book](/onchain-book).

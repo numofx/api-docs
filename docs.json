@@ -69,11 +69,9 @@
             ]
           },
           {
-            "group": "Orders",
+            "group": "Signing",
             "pages": [
-              "signing",
-              "errors",
-              "development"
+              "signing"
             ]
           },
           {
@@ -110,7 +108,6 @@
               "api-reference/endpoint/book-fills",
               "api-reference/endpoint/trades",
               "api-reference/endpoint/candles",
-              "api-reference/endpoint/create",
               "api-reference/endpoint/delete",
               "api-reference/endpoint/book-takes",
               "api-reference/endpoint/custodian",
@@ -175,6 +172,9 @@
     { "source": "/api-reference/endpoint/webhook", "destination": "/onchain-book" },
     { "source": "/matching/fees", "destination": "/onchain-book#the-fee" },
     { "source": "/matching/:slug*", "destination": "/onchain-book" },
+    { "source": "/errors", "destination": "/onchain-book#why-a-take-reverts" },
+    { "source": "/development", "destination": "/onchain-book" },
+    { "source": "/api-reference/endpoint/create", "destination": "/onchain-book" },
     { "source": "/api-reference/endpoint/integrations-tickers", "destination": "/api-reference/endpoint/get" },
     { "source": "/api-reference/endpoint/integrations-orderbook", "destination": "/api-reference/endpoint/book" },
     { "source": "/api-reference/endpoint/integrations-trades", "destination": "/api-reference/endpoint/trades" }

@@ -15,9 +15,8 @@ see prices before you take, [`GET /book-depth`](/api-reference/endpoint/book-dep
 ladder of sizes.
 
 <Note>
-  The venue's off-chain matcher still accepts signed futures orders (`POST /orders`), but no market
-  maker quotes there. An order you post there rests until someone else crosses it. To trade now, take
-  from the onchain book.
+  The onchain book is where the futures trade. The off-chain order book is closed: `POST /orders`
+  answers `410`.
 </Note>
 
 ## The book

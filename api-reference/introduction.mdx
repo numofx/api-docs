@@ -32,28 +32,19 @@ The contracts and risk engine behind those services live in:
 - `execution-contracts`
 - `risk-core`
 
-## Orderbook flow
-
-<Note>
-  Market makers quote the futures on the [onchain book](/onchain-book), not on this matcher. An order
-  posted here rests until someone else crosses it. To trade now, take from the onchain book.
-</Note>
+## Trading flow
 
 <Steps>
   <Step title="Discover the market">
-    Read `GET /markets` to find the canonical market symbol, `asset_address`, `sub_id`, and settlement metadata for instruments like `cNGN-31DEC26`.
+    Read `GET /markets` for the market symbol, `asset_address`, `sub_id`, fees and the fill band of a
+    series such as `cNGN-31DEC26`.
   </Step>
-  <Step title="Read the book">
-    Read `GET /book` and `GET /trades` from `markets-service`, or subscribe to the
-    `book` and `trades` [WebSocket](/api-reference/websocket) channels for real-time updates
-    instead of polling.
+  <Step title="Price a take">
+    Read [`GET /book-depth`](/api-reference/endpoint/book-depth) for what a take fills now at each size.
   </Step>
-  <Step title="Submit signed orders">
-    Post signed order payloads to `POST /orders`, then track fills with
-    `GET /orders/{order_id}` or the authenticated `orders` WebSocket channel.
-  </Step>
-  <Step title="Let matched orders settle">
-    The venue matches crossed orders and settles them on chain for you.
-    You sign the order and never submit the fill.
+  <Step title="Take or rest an order">
+    Trade on the [onchain book](/onchain-book): sign a take for
+    [`POST /book-takes`](/api-reference/endpoint/book-takes), relay an act through
+    [`POST /custodian`](/api-reference/endpoint/custodian), or call the `OnchainBook` contract.
   </Step>
 </Steps>

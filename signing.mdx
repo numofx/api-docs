@@ -1,26 +1,16 @@
 ---
 title: "Authentication and signing"
-description: "Build and sign the EIP-712 action payload that POST /orders requires"
+description: "The EIP-712 Action the venue's signed requests carry"
 ---
 
+Numo has no API keys. A signed request carries an EIP-712 signature over an `Action` struct, verified
+by the `Matching` contract: a [take on the onchain book](/api-reference/endpoint/book-takes) from an
+account `Matching` holds, a [withdrawal](/api-reference/endpoint/withdrawals), and a cancel of a past
+order. The venue stores and forwards the signature; it never signs for you.
+
 <Note>
-  This page covers signed orders for the venue's off-chain matcher, where no market maker quotes the
-  futures. To trade now, take from the [onchain book](/onchain-book): a direct contract call, with no
-  signed order.
+  The off-chain order book is closed: `POST /orders` answers `410`. Trade on the [onchain book](/onchain-book).
 </Note>
-
-Numo has no API keys. Every order is authenticated by an EIP-712 signature over an `Action`
-struct, verified onchain by the `Matching` contract when the trade settles. `markets-service`
-stores the signature and forwards it — it never signs on your behalf.
-
-An order request therefore carries three related things:
-
-1. **Flat order fields** (`side`, `limit_price`, `desired_amount`, …) that `markets-service` uses to place you on the book
-2. **`action_json`** — the `Action` struct you signed
-3. **`signature`** — your EIP-712 signature over that struct
-
-The service rejects the order if the flat fields and `action_json` disagree, so the two must be
-built from the same values.
 
 ## The Action struct
 
@@ -31,24 +21,23 @@ Action(uint256 subaccountId,uint256 nonce,address module,bytes data,uint256 expi
 ```
 
 <ParamField body="subaccountId" type="uint256" required>
-  The subaccount placing the order.
+  The subaccount the action is for.
 </ParamField>
 
 <ParamField body="nonce" type="uint256" required>
-  Unique per `(owner, nonce)`. The trade module tracks fills against it, so reusing a nonce
-  reuses its fill state.
+  Unique per `(owner, nonce)`. A used nonce is refused.
 </ParamField>
 
 <ParamField body="module" type="address" required>
-  The trade module address for your network — see [Contract addresses](#contract-addresses).
+  The module the action calls: `BookTakeModule` for a take, `WithdrawalModule` for a withdrawal.
 </ParamField>
 
 <ParamField body="data" type="bytes" required>
-  ABI-encoded `TradeData`. See [Encoding data](#encoding-data).
+  The module's ABI-encoded data: for a take, `BookTakeData`. See [`POST /book-takes`](/api-reference/endpoint/book-takes).
 </ParamField>
 
 <ParamField body="expiry" type="uint256" required>
-  Unix seconds after which the action can no longer be matched.
+  Unix seconds after which the action is refused.
 </ParamField>
 
 <ParamField body="owner" type="address" required>
@@ -56,8 +45,7 @@ Action(uint256 subaccountId,uint256 nonce,address module,bytes data,uint256 expi
 </ParamField>
 
 <ParamField body="signer" type="address" required>
-  The address whose key produced the signature. Equal to `owner` unless you are using a
-  [session key](#session-keys).
+  The address whose key produced the signature. Must equal `owner`.
 </ParamField>
 
 ## EIP-712 domain
@@ -73,222 +61,7 @@ The domain is fixed by the `Matching` contract, which is the verifying contract:
 }
 ```
 
-Use the `chainId` and `Matching` address for the network you are trading on.
-
-## Encoding data
-
-`Action.data` is the ABI encoding of `TradeData`, defined in `ITradeModule`:
-
-| Field           | Type      | Order field      | Scale in `data`  |
-| --------------- | --------- | ---------------- | ---------------- |
-| `asset`         | `address` | `asset_address`  | —                |
-| `subId`         | `uint256` | `sub_id`         | —                |
-| `limitPrice`    | `int256`  | `limit_price`    | wei (1e18)       |
-| `desiredAmount` | `int256`  | `desired_amount` | size × `amount_scale` |
-| `worstFee`      | `uint256` | `worst_fee`      | raw, **per unit** |
-| `recipientId`   | `uint256` | `recipient_id`   | —                |
-| `isBid`         | `bool`    | `side`           | —                |
-
-Every field is static, so the encoding is exactly seven 32-byte words — 448 hex characters
-after the `0x`. `markets-service` rejects any other length with
-`expected encoded TradeData tuple`.
-
-<Note>
-  `limitPrice` and `desiredAmount` are signed `int256`, but both must be **positive**. The
-  service rejects zero or negative values.
-</Note>
-
-<Warning>
-  `worstFee` is a bound **per unit filled**, not a total for the order: the contract checks
-  `fee / amountFilled` against it. So it scales with price, and one hardcoded value is right at
-  exactly one price.
-
-  It is also not optional on a market that charges. The fee is paid by whichever order arrived
-  **later**, so resting on the book does not exempt you. A `worstFee` of `0`
-  against a live taker schedule reverts `TM_FeeTooHigh` on every fill you take, quietly, until
-  the order expires.
-</Warning>
-
-### Price and amount use two different scales
-
-This is the easiest thing to get wrong, and a mismatch produces an order that is accepted but
-never matches.
-
-- **`action_json.data`** carries the raw onchain values in **wei** — the numbers the contracts
-  settle on.
-  `desiredAmount` is the size × the market's `amount_scale` from `GET /markets`: 1e15 on a
-  [future](/futures#place-an-order), so one unit of size is 0.001 contract.
-- **The order body** carries **human decimal** values. `markets-service` normalizes them
-  itself: the price is divided by the instrument's tick size, and the amount by its minimum
-  size.
-
-So a bid for one `cNGN-31DEC26` contract at 0.00072 is `limit_price: "0.00072"` and
-`desired_amount: "1000"` in the body, while `data` holds `720000000000000` and
-`1000000000000000000`.
-
-<Warning>
-  Sending wei in the body is the classic failure: it parses fine and the order rests on the
-  book at a tick level nothing else will ever cross. Compute the wei values first, then derive
-  the body values with `formatUnits`: the price over 18 decimals, the amount over the 15 of
-  `amount_scale`.
-</Warning>
-
-## Sign and submit
-
-```ts
-import { encodeAbiParameters, formatUnits, parseAbiParameters } from 'viem'
-import { privateKeyToAccount } from 'viem/accounts'
-
-const MATCHING = '0x9E90A9cD13d859Bd6a08168082FB1F6F7405F191'
-const TRADE_MODULE = '0xDea968188598BA0E3F58A56C0fdfF338C74F699f' // trade_module_address from GET /markets
-
-const account = privateKeyToAccount(process.env.PRIVATE_KEY as `0x${string}`)
-
-// A cNGN-31DEC26 buy of one contract (1,000,000 cNGN) at 0.00072 USDC per cNGN.
-const asset = '0xcacee66ad41fd1472a47d7d5fe372ffbfac9aa75'      // asset_address from GET /markets
-const subId = 1798725600n              // sub_id from GET /markets: the series' expiry
-const limitPrice = 720000000000000n    // 0.00072 x 1e18
-const desiredAmount = 1000000000000000000n // 1000 units x amount_scale (1e15): one contract
-// The most this fill may charge you, PER UNIT FILLED -- the contract compares
-// fee / amountFilled against it and reverts TM_FeeTooHigh rather than filling.
-//
-// Derive it from the market's taker_fee_bps (GET /markets) and this order's price, with a
-// little headroom. 0 is correct ONLY on a market that charges nothing: whoever arrives second is
-// the taker, so a zero bound on a fee-charging market reverts every fill you take.
-// On a future the bound is per CONTRACT: price x contract size x fee rate, in USDC x 1e18.
-const contractSize = 1000000n  // contract_multiplier from GET /markets: cNGN per contract
-const takerFeeBps = 15n        // from GET /markets
-const headroomBps = 5n         // so a schedule change does not brick orders already resting
-const worstFee = (limitPrice * contractSize * (takerFeeBps + headroomBps)) / 10000n // 1440000000000000000
-const recipientId = 10n
-const isBid = true
-
-const data = encodeAbiParameters(
-  parseAbiParameters(
-    'address asset, uint256 subId, int256 limitPrice, int256 desiredAmount, uint256 worstFee, uint256 recipientId, bool isBid'
-  ),
-  [asset, subId, limitPrice, desiredAmount, worstFee, recipientId, isBid]
-)
-
-const action = {
-  subaccountId: 10n,
-  nonce: 1n,
-  module: TRADE_MODULE,
-  data,
-  expiry: 1893456000n,
-  owner: account.address,
-  signer: account.address,
-}
-
-const signature = await account.signTypedData({
-  domain: {
-    name: 'Matching',
-    version: '1.0',
-    chainId: 8453,
-    verifyingContract: MATCHING,
-  },
-  types: {
-    Action: [
-      { name: 'subaccountId', type: 'uint256' },
-      { name: 'nonce', type: 'uint256' },
-      { name: 'module', type: 'address' },
-      { name: 'data', type: 'bytes' },
-      { name: 'expiry', type: 'uint256' },
-      { name: 'owner', type: 'address' },
-      { name: 'signer', type: 'address' },
-    ],
-  },
-  primaryType: 'Action',
-  message: action,
-})
-```
-
-Then post the same values, with `action_json` mirroring the struct you signed:
-
-```ts
-await fetch(`${MARKETS_SERVICE_URL}/orders`, {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({
-    order_id: 'future-order-1',
-    owner_address: account.address,
-    signer_address: account.address,
-    subaccount_id: '10',
-    recipient_id: '10',
-    nonce: '1',
-    side: 'buy',
-    asset_address: asset,
-    sub_id: '1798725600',
-    // human decimals here — the signed `data` above keeps the wei values
-    desired_amount: formatUnits(desiredAmount, 15),
-    limit_price: formatUnits(limitPrice, 18),
-    worst_fee: worstFee.toString(),
-    expiry: 1893456000,
-    action_json: {
-      subaccount_id: '10',
-      nonce: '1',
-      module: TRADE_MODULE,
-      data,
-      expiry: '1893456000',
-      owner: account.address,
-      signer: account.address,
-    },
-    signature,
-  }),
-})
-```
-
-## What the service checks
-
-`markets-service` verifies your signature and validates consistency before the order reaches the
-book. An order whose signature does not authorize its action is rejected at submission rather
-than resting on the book until it expires.
-
-The service rebuilds the same EIP-712 digest `ActionVerifier` checks onchain and recovers the
-signer, so the signature must be over exactly the `Action` described above — same domain, same
-typehash, same field values. Contract signers are supported: when local recovery does not match,
-the signer is checked for code and `isValidSignature` is called per ERC-1271, mirroring
-`SignatureChecker.isValidSignatureNow` onchain.
-
-<Note>
-  Verification proves the signature authorizes the action. It does not guarantee settlement —
-  margin can still fail, a [session key](#session-keys) can be deregistered between submission and
-  match, and a nonce can collide. Those are still caught onchain.
-</Note>
-
-Metadata must agree with `action_json`:
-
-- `action_json.subaccount_id` matches `subaccount_id`
-- `action_json.nonce` matches `nonce`
-- `action_json.owner` matches `owner_address`
-- `action_json.signer` matches `signer_address`
-
-And the decoded `action_json.data` must agree with the flat fields:
-
-- `data.asset` matches `asset_address`
-- `data.subId` matches `sub_id`
-- `data.isBid` matches `side` — `true` for `buy`, `false` for `sell`
-- `data.limitPrice` is a positive whole multiple of the tick-normalized `limit_price`
-- `data.desiredAmount` is a positive whole multiple of the size-normalized `desired_amount`
-
-These last two are what tie the wei values in `data` to the human values in the body. Derive
-one from the other as shown above and they hold automatically.
-
-## Session keys
-
-Set `signer` to a different address than `owner` to trade from a hot key without exposing the
-owner key. The session key must be registered onchain first:
-
-```solidity
-registerSessionKey(address toAllow, uint expiry)
-```
-
-`Matching` then accepts that signer on orders for the owner's subaccounts until `expiry`. Cancels,
-deposits and withdrawals still need the owner's signature. Deregistering
-is subject to a 10-minute cooldown (`DEREGISTER_KEY_COOLDOWN`).
-
-Contract signers are supported too — if `signer` is a contract, verification falls back to
-ERC-1271.
+Use the `chainId` and `Matching` address for the network you are on.
 
 ## Cancel an order
 
@@ -299,8 +72,7 @@ same `Matching` domain:
 Cancel(address owner,address signer,uint256 nonce,uint256 expiry)
 ```
 
-Send `signer_address`, `expiry` and `signature` with them. `signer` must equal `owner`, because a
-[session key](#session-keys) cannot cancel. `expiry` must be in the future, and it bounds how long the
+Send `signer_address`, `expiry` and `signature` with them. `signer` must equal `owner`. `expiry` must be in the future, and it bounds how long the
 signature can be replayed, so keep it short.
 
 ```ts
@@ -346,7 +118,3 @@ await fetch(`${MARKETS_SERVICE_URL}/orders/cancel`, {
 | ------------ | -------- | -------------------------------------------- | -------------------------------------------- |
 | Base         | 8453     | `0x9E90A9cD13d859Bd6a08168082FB1F6F7405F191` | `0xDea968188598BA0E3F58A56C0fdfF338C74F699f` |
 | Base Sepolia | 84532    | `0x1599636347FD5bA1fBE21D58AfE0b8B9cbe283FF` | `0x0AAE65AaA66Fe7f54486cDbD007956d3De611990` |
-
-<Card title="Create order" icon="paper-plane" href="/api-reference/endpoint/create">
-  Submit the signed order to `POST /orders`.
-</Card>

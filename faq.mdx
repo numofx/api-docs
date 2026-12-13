@@ -71,8 +71,9 @@ description: "Short answers to common questions about trading on Numo"
   </Accordion>
 
   <Accordion title="Can I trade from a hot key?">
-    Yes, for orders. Register a session key on chain. Deposits and withdrawals must be signed by the
-    owner. See [Session keys](/signing#session-keys).
+    Yes, from an account the `BookCustodian` holds: set a trading key for it, and the key signs its
+    orders. Withdrawals and stops are signed by the wallet. See
+    [From a custodian account](/onchain-book#from-a-custodian-account).
   </Accordion>
 
   <Accordion title="Where do I find the API reference?">
