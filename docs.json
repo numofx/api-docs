@@ -129,6 +129,14 @@
               "api-reference/endpoint/deposits",
               "api-reference/websocket"
             ]
+          },
+          {
+            "group": "Spot market data",
+            "pages": [
+              "api-reference/endpoint/integrations-tickers",
+              "api-reference/endpoint/integrations-orderbook",
+              "api-reference/endpoint/integrations-trades"
+            ]
           }
         ]
       },
@@ -179,9 +187,6 @@
     { "source": "/matching/:slug*", "destination": "/onchain-book" },
     { "source": "/errors", "destination": "/onchain-book#why-a-take-reverts" },
     { "source": "/development", "destination": "/onchain-book" },
-    { "source": "/api-reference/endpoint/create", "destination": "/onchain-book" },
-    { "source": "/api-reference/endpoint/integrations-tickers", "destination": "/api-reference/endpoint/get" },
-    { "source": "/api-reference/endpoint/integrations-orderbook", "destination": "/api-reference/endpoint/book" },
-    { "source": "/api-reference/endpoint/integrations-trades", "destination": "/api-reference/endpoint/trades" }
+    { "source": "/api-reference/endpoint/create", "destination": "/onchain-book" }
   ]
 }

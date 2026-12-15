@@ -1,0 +1,40 @@
+---
+title: 'Get spot tickers'
+openapi: 'GET /integrations/tickers'
+---
+
+Returns the [spot](/spot) pair as one ticker. Spot trades against Numo's cNGN/USDC propAMM vault on BaiBai
+(`0x22a87930822ca6abF1Cae26b36b638Ef8345c47E`), so the ticker is read from the vault: `bid` and `ask` from its quotes,
+the rest from its fills. Prices are USDC per cNGN.
+
+| Field | Meaning |
+| --- | --- |
+| `last_price` | The latest fill's price ever, so a quiet day still has one. |
+| `base_volume` | cNGN traded in the last 24 hours. |
+| `target_volume` | USDC traded in the last 24 hours. |
+| `bid`, `ask` | The [orderbook](/api-reference/endpoint/integrations-orderbook)'s top levels. |
+| `high`, `low` | The highest and lowest fill prices in the last 24 hours; `null` with no fills. |
+
+```json
+[{
+  "ticker_id": "cNGN_USDC",
+  "base_currency": "cNGN",
+  "target_currency": "USDC",
+  "last_price": "0.000666921432",
+  "base_volume": "93162.27906",
+  "target_volume": "62.133341",
+  "bid": "0.000663258008",
+  "ask": "0.000665571803",
+  "high": "0.000668826611",
+  "low": "0.000666921432"
+}]
+```
+
+The response is cached for 5 seconds.
+
+## Errors
+
+| Status | Meaning |
+| --- | --- |
+| `502` | The vault could not be read. Retry shortly. |
+| `503` | The vault's fills are still being indexed, for about a minute after a restart. Retry shortly. |

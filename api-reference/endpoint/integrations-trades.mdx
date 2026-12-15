@@ -1,0 +1,42 @@
+---
+title: 'Get spot trades'
+openapi: 'GET /integrations/trades'
+---
+
+Returns the cNGN/USDC propAMM vault's fills, newest first. Each trade is one `Swap` event on the vault. New fills
+appear within about 15 seconds.
+
+| Field | Meaning |
+| --- | --- |
+| `trade_id` | Block number × 100,000 + log index: unique, and larger for later trades. |
+| `price` | USDC per cNGN. |
+| `base_volume` | cNGN that moved. |
+| `target_volume` | USDC that moved. |
+| `trade_timestamp` | The block's time, in Unix milliseconds. |
+| `type` | The taker's side for cNGN: `buy` means the taker received cNGN. |
+
+```json
+{
+  "ticker_id": "cNGN_USDC",
+  "trades": [{
+    "trade_id": 7072966800077,
+    "price": "0.000666921432",
+    "base_volume": "91794.920703",
+    "target_volume": "61.22",
+    "trade_timestamp": 1797336309000,
+    "type": "buy"
+  }],
+  "next_before_trade_id": 7072966800077
+}
+```
+
+## Pages
+
+`next_before_trade_id` is present only when the page is full. Pass it as `before_trade_id` for the next, older page.
+
+## Errors
+
+| Status | Meaning |
+| --- | --- |
+| `400` | `ticker_id` is missing or unknown, `limit` is not 1 to 500, or `before_trade_id` is not a positive integer. |
+| `503` | The vault's fills are still being indexed, for about a minute after a restart. Retry shortly. |
