@@ -26,4 +26,20 @@ on [BaiBai](https://docs.baibai.cx/takers/overview).
 
 - To fix a rate for a later date, use a [future](/futures).
 - Swapped tokens land in your wallet. [Deposit](/api-reference/endpoint/deposits) them to use as collateral.
-- The exchange lists no spot market, and swaps have no Numo API endpoint.
+- The exchange lists no spot market. Swaps settle against the vault, not through Numo's API.
+
+## Market data
+
+The cNGN/USDC vault's prices and fills are served as the pair `cNGN_USDC`, in USDC per cNGN. The vault is
+`0x22a87930822ca6abF1Cae26b36b638Ef8345c47E`.
+
+| Endpoint | Returns |
+| --- | --- |
+| `GET https://api.numofx.com/integrations/tickers` | Bid, ask, last price, 24 h high, low and volumes |
+| `GET https://api.numofx.com/integrations/orderbook?ticker_id=cNGN_USDC&depth=50` | Levels from the vault's quotes at 10 to 10,000 USDC a side |
+| `GET https://api.numofx.com/integrations/trades?ticker_id=cNGN_USDC&limit=100` | The vault's fills, newest first; page with `before_trade_id` |
+
+- A level is `[price, cNGN]`, the extra cNGN that slice of a swap buys or sells. Bids round down and asks up.
+- A trade's `type` is the taker's side for cNGN: `buy` means the taker received cNGN.
+- Book prices refresh every 30 s; fills appear within about 15 s.
+- The trade history needs a short index after each restart; meanwhile `trades` answers 503.
