@@ -27,8 +27,11 @@ Book: `0x22B2c34c49Cf124D2eb8303F76b480470f36D3D1`. Router: `0xd1AE597a70F15Ee90
 | --- | --- | --- | --- | --- | --- |
 | `cNGN-31DEC26` | `2` | 15 bps | 1e-8 USDC | 0.02 contract | 2026-12-31 13:00 UTC |
 | `EURC-31DEC26` | `1` | 5 bps | 1e-6 USDC | 0.01 contract | 2026-12-31 14:30 UTC |
+| `MXNB-31DEC26` (not yet open) | `3` | 5 bps | 1e-6 USDC | 0.2 contract | 2026-12-31 15:30 UTC |
 
-Both markets trade in lots of 0.001 contract (`lotSize` 1e15). Read the live parameters with
+`cNGN-31DEC26` and `EURC-31DEC26` trade in lots of 0.001 contract (`lotSize` 1e15). `MXNB-31DEC26`
+trades in lots of 0.1 contract, 100 MXNB (`lotSize` 1e17): every amount you send must be a multiple of
+it. Read the live parameters with
 `markets(marketId)` on the book: the future, the MarginEngine, the sub id, the expiry, the last trade
 time, the tick and lot size, the taker fee rate (18 decimals) and whether the market is enabled.
 
@@ -55,7 +58,7 @@ A take is described by a `TakeOrder`:
 
 | Field | Meaning |
 | --- | --- |
-| `marketId` | The series' market id: `1` for EURC, `2` for cNGN. |
+| `marketId` | The series' market id: `1` for EURC, `2` for cNGN, `3` for MXNB. |
 | `takerAccountId` | Your account. The transaction must come from its owner, or an address the owner approved. |
 | `isBuy` | `true` to buy (go long), `false` to sell (go short). |
 | `amount` | Size in position units: 1e18 is one contract. Rounded down to whole lots of 1e15. |
@@ -79,6 +82,7 @@ schedule as `taker_fee_bps`:
 | --- | --- | --- |
 | `cNGN-31DEC26` | 15 bps | 0 |
 | `EURC-31DEC26` | 5 bps | 0 |
+| `MXNB-31DEC26` | 5 bps | 0 |
 
 The fee is the taker fee rate × notional, paid from the account's USDC. On one `cNGN-31DEC26` contract (1,000,000 cNGN) at
 0.00069 USDC per cNGN, the notional is 690 USDC and the 15 bps fee is 1.035 USDC. Set `maxFee` from
@@ -89,7 +93,8 @@ maxFee = amount / 1e18 × contract size × limitPrice × takerFeeRate / 1e18
 ```
 
 The contract size is `contract_multiplier` on [`GET /markets`](/api-reference/endpoint/get):
-1,000,000 cNGN on `cNGN-31DEC26`, 1,000 EURC on `EURC-31DEC26`. Makers pay no fee.
+1,000,000 cNGN on `cNGN-31DEC26`, 1,000 EURC on `EURC-31DEC26`, 1,000 MXNB on `MXNB-31DEC26`. Makers pay
+no fee.
 
 ## Set up your account
 
@@ -165,7 +170,7 @@ await send({
 ```
 
 The account holds USDC as [collateral](/collateral). The MarginEngine requires initial margin after
-each take: 25% of notional on `cNGN-31DEC26`, 15% on `EURC-31DEC26`. See [Margin](/futures#margin).
+each take: 25% of notional on `cNGN-31DEC26`, 15% on `EURC-31DEC26` and `MXNB-31DEC26`. See [Margin](/futures#margin).
 
 ## Quote, then take
 

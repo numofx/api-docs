@@ -6,11 +6,18 @@ description: "Short answers to common questions about trading on Numo"
 <AccordionGroup>
   <Accordion title="What can I trade?">
     Cash-settled futures on stablecoin FX pairs, one series for each listed expiry: currently
-    `cNGN-31DEC26` and `EURC-31DEC26`. See [Market specs](/markets/market-specs).
+    `cNGN-31DEC26` and `EURC-31DEC26`. `MXNB-31DEC26` is deployed and opens once it is listed on the
+    book. See [Market specs](/markets/market-specs).
   </Accordion>
 
   <Accordion title="What is cNGN?">
     A naira stablecoin on Base. 1 cNGN redeems for 1 Nigerian naira.
+  </Accordion>
+
+  <Accordion title="What is MXNB?">
+    A Mexican peso stablecoin, on Base at `0xF197FFC28c23E0309B5559e7a166f2c6164C80aA`. `MXNB-31DEC26`
+    settles against the peso's rate to the dollar, Chainlink's MXN / USD, not against MXNB's own price.
+    See [The MXNB index](/futures#the-mxnb-index).
   </Accordion>
 
   <Accordion title="Which way is each market quoted?">

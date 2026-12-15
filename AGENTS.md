@@ -19,11 +19,13 @@
 - Use "websocket stream" for realtime feeds.
 - Use "reference" for API docs and "guide" for task-focused documentation.
 - The market identifiers are `<BASE>-<DDMONYY>` for each futures series, currently `cNGN-31DEC26`
-  and `EURC-31DEC26`. They are what `market` and `symbol` carry, and what every example passes. A
+  and `EURC-31DEC26`. `MXNB-31DEC26` (FutureAsset `0x48C99AE6Cb20AF12ea676C4eB32147AC2429926e`, MarginEngine
+  market 3, book market 3, lots of 100 MXNB, index Chainlink MXN / USD) is deployed but not yet trading: show
+  it as opening soon until it is enabled on the book, then drop that wording. They are what `market` and `symbol` carry, and what every example passes. A
   future is quoted in USDC per unit of the base, and one unit of size is 0.001 contract. The
   30NOV26 series settled; roll every example to the live series at each expiry.
 - Futures liquidity is on one onchain book, OnchainBook v3 `0x22B2c34c49Cf124D2eb8303F76b480470f36D3D1`
-  (EURC market 1, cNGN market 2), with makers' curves and resting limit orders (`onchain-book.mdx`).
+  (EURC market 1, cNGN market 2, MXNB market 3 once open), with makers' curves and resting limit orders (`onchain-book.mdx`).
   Takers call `take` from an account their wallet owns, sign a take for `POST /book-takes` (account in
   Matching) or `POST /custodian` (account held by BookCustodian `0x082e3Ad31D198fE4e04bD7ade5320B380DFA062C`).
   `GET /book-depth` quotes the book; `GET /book-orders` lists resting orders; `GET /book-fills` an account's book fills. The v2 books are retired. The off-chain matcher (`POST /orders`) has no market maker; say so

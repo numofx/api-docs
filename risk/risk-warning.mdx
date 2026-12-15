@@ -1,6 +1,6 @@
 ---
 title: "Risk warning"
-description: "The risks of trading cNGN and EURC futures on Numo"
+description: "The risks of trading cNGN, EURC and MXNB futures on Numo"
 ---
 
 Trading on Numo can lose you money, including all the collateral in your account. Read these risks
@@ -25,7 +25,8 @@ Variation margin on the current futures is paid in USDC.
 ## Price feeds
 
 The index and the mark come from external feeds. While the index is stale, no futures fill can
-settle, and you may not be able to reduce a position. A mark update can move your margin by up to
+settle, and you may not be able to reduce a position. `MXNB-31DEC26` settles against Chainlink's
+MXN / USD rate, not against MXNB's own price: a position hedging MXNB carries the gap between the two. A mark update can move your margin by up to
 5% of the mark at once.
 
 ## Issuer controls
