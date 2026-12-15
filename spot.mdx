@@ -42,4 +42,4 @@ The cNGN/USDC vault's prices and fills are served as the pair `cNGN_USDC`, in US
 - A level is `[price, cNGN]`, the extra cNGN that slice of a swap buys or sells. Bids round down and asks up.
 - A trade's `type` is the taker's side for cNGN: `buy` means the taker received cNGN.
 - Book prices refresh every 30 s; fills appear within about 15 s.
-- The trade history needs a short index after each restart; meanwhile `trades` answers 503.
+- The trade history needs about a minute to index after each restart; meanwhile `tickers` and `trades` answer 503.
