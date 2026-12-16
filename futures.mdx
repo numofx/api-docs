@@ -30,11 +30,6 @@ A series is listed as `<BASE>-<DDMONYY>`, named for its expiry date:
 | Initial margin        | 25%                             | 15%                             | 15%                             |
 | Maintenance margin    | 15%                             | 10%                             | 10%                             |
 
-<Note>
-  `MXNB-31DEC26` is deployed on Base but not yet trading. It opens once it is listed on the
-  [onchain book](/onchain-book) and appears on `GET /markets`.
-</Note>
-
 Discover series from `GET /markets` rather than hard-coding one. A new series gets a new
 identifier, a new `sub_id` and its own expiry.
 

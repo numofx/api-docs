@@ -18,10 +18,9 @@
 - Use "endpoint" for HTTP routes.
 - Use "websocket stream" for realtime feeds.
 - Use "reference" for API docs and "guide" for task-focused documentation.
-- The market identifiers are `<BASE>-<DDMONYY>` for each futures series, currently `cNGN-31DEC26`
-  and `EURC-31DEC26`. `MXNB-31DEC26` (FutureAsset `0x48C99AE6Cb20AF12ea676C4eB32147AC2429926e`, MarginEngine
-  market 3, book market 3, lots of 100 MXNB, index Chainlink MXN / USD) is deployed but not yet trading: show
-  it as opening soon until it is enabled on the book, then drop that wording. They are what `market` and `symbol` carry, and what every example passes. A
+- The market identifiers are `<BASE>-<DDMONYY>` for each futures series, currently `cNGN-31DEC26`,
+  `EURC-31DEC26` and `MXNB-31DEC26` (FutureAsset `0x48C99AE6Cb20AF12ea676C4eB32147AC2429926e`, MarginEngine
+  market 3, book market 3, lots of 100 MXNB, index Chainlink MXN / USD; trading since 2026-12-16). They are what `market` and `symbol` carry, and what every example passes. A
   future is quoted in USDC per unit of the base, and one unit of size is 0.001 contract. The
   30NOV26 series settled; roll every example to the live series at each expiry.
 - Futures liquidity is on one onchain book, OnchainBook v3 `0x22B2c34c49Cf124D2eb8303F76b480470f36D3D1`
