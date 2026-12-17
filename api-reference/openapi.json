@@ -91,11 +91,11 @@
                 "examples": {
                   "unknown": {
                     "summary": "An identifier the venue does not list",
-                    "value": { "error": "unknown_market", "message": "no such market: NOPE", "markets": ["cNGN-31DEC26", "EURC-31DEC26", "MXNB-31DEC26"] }
+                    "value": { "error": "unknown_market", "message": "no such market: NOPE", "markets": ["cNGN-31DEC26", "EURC-31DEC26", "MXNB-31DEC26", "MXNB-31MAR27"] }
                   },
                   "missing": {
                     "summary": "Neither symbol nor asset_address given",
-                    "value": { "error": "unknown_market", "message": "symbol or asset_address is required", "markets": ["cNGN-31DEC26", "EURC-31DEC26", "MXNB-31DEC26"] }
+                    "value": { "error": "unknown_market", "message": "symbol or asset_address is required", "markets": ["cNGN-31DEC26", "EURC-31DEC26", "MXNB-31DEC26", "MXNB-31MAR27"] }
                   }
                 }
               }
@@ -1139,11 +1139,11 @@
                 "examples": {
                   "unknown": {
                     "summary": "An identifier the venue does not list",
-                    "value": { "error": "unknown_market", "message": "no such market: NOPE", "markets": ["cNGN-31DEC26", "EURC-31DEC26", "MXNB-31DEC26"] }
+                    "value": { "error": "unknown_market", "message": "no such market: NOPE", "markets": ["cNGN-31DEC26", "EURC-31DEC26", "MXNB-31DEC26", "MXNB-31MAR27"] }
                   },
                   "missing": {
                     "summary": "Neither symbol nor asset_address given",
-                    "value": { "error": "unknown_market", "message": "symbol or asset_address is required", "markets": ["cNGN-31DEC26", "EURC-31DEC26", "MXNB-31DEC26"] }
+                    "value": { "error": "unknown_market", "message": "symbol or asset_address is required", "markets": ["cNGN-31DEC26", "EURC-31DEC26", "MXNB-31DEC26", "MXNB-31MAR27"] }
                   }
                 }
               }
@@ -1214,11 +1214,11 @@
                 "examples": {
                   "unknown": {
                     "summary": "An identifier the venue does not list",
-                    "value": { "error": "unknown_market", "message": "no such market: NOPE", "markets": ["cNGN-31DEC26", "EURC-31DEC26", "MXNB-31DEC26"] }
+                    "value": { "error": "unknown_market", "message": "no such market: NOPE", "markets": ["cNGN-31DEC26", "EURC-31DEC26", "MXNB-31DEC26", "MXNB-31MAR27"] }
                   },
                   "missing": {
                     "summary": "Neither symbol nor asset_address given",
-                    "value": { "error": "unknown_market", "message": "symbol or asset_address is required", "markets": ["cNGN-31DEC26", "EURC-31DEC26", "MXNB-31DEC26"] }
+                    "value": { "error": "unknown_market", "message": "symbol or asset_address is required", "markets": ["cNGN-31DEC26", "EURC-31DEC26", "MXNB-31DEC26", "MXNB-31MAR27"] }
                   }
                 }
               }
@@ -1645,7 +1645,7 @@
           "market": { "type": "string", "description": "The market identifier: <BASE>-<DDMONYY> for a future, for example cNGN-31DEC26. Always the canonical identifier.", "example": "cNGN-31DEC26" },
           "contract_type": { "type": "string" },
           "settlement_type": { "type": "string" },
-          "base_asset_symbol": { "type": "string", "description": "The asset priced: cNGN on cNGN-31DEC26, EURC on EURC-31DEC26, MXNB on MXNB-31DEC26.", "example": "cNGN" },
+          "base_asset_symbol": { "type": "string", "description": "The asset priced: cNGN on cNGN-31DEC26, EURC on EURC-31DEC26, MXNB on MXNB-31DEC26 and MXNB-31MAR27.", "example": "cNGN" },
           "quote_asset_symbol": { "type": "string", "description": "The asset prices are quoted in: USDC.", "example": "USDC" },
           "expiry_timestamp": { "type": "integer", "description": "Unix seconds at which the series expires. It is also the sub_id." },
           "display_name": { "type": "string", "description": "Human-readable pair name. It equals the market identifier. Use market as the identifier; this is for display.", "example": "cNGN-31DEC26" },

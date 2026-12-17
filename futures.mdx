@@ -17,25 +17,25 @@ them. Your first [deposit](/api-reference/endpoint/deposits) opens the account.
 
 A series is listed as `<BASE>-<DDMONYY>`, named for its expiry date:
 
-|                       | `cNGN-31DEC26`                  | `EURC-31DEC26`                  | `MXNB-31DEC26`                  |
-| --------------------- | ------------------------------- | ------------------------------- | ------------------------------- |
-| `display_label`       | `USDC per cNGN`                 | `USDC per EURC`                 | `USDC per MXNB`                 |
-| `expiry_timestamp`    | `1798725600` (14:00 UTC)        | `1798729200` (15:00 UTC)        | `1798732800` (16:00 UTC)        |
-| `sub_id`              | `1798725600`                    | `1798729200`                    | `1798732800`                    |
-| `contract_multiplier` | `1000000`: 1,000,000 cNGN       | `1000`: 1,000 EURC              | `1000`: 1,000 MXNB              |
-| One unit of size      | 1,000 cNGN (0.001 contract)     | 1 EURC (0.001 contract)         | 1 MXNB (0.001 contract)         |
-| `amount_scale`        | `1000000000000000` (1e15)       | `1000000000000000` (1e15)       | `1000000000000000` (1e15)       |
-| `taker_fee_bps`       | `15`                            | `5`                             | `5`                             |
-| `maker_fee_bps`       | `0`                             | `0`                             | `0`                             |
-| Initial margin        | 25%                             | 15%                             | 15%                             |
-| Maintenance margin    | 15%                             | 10%                             | 10%                             |
+|                       | `cNGN-31DEC26`                  | `EURC-31DEC26`                  | `MXNB-31DEC26`                  | `MXNB-31MAR27`                  |
+| --------------------- | ------------------------------- | ------------------------------- | ------------------------------- | ------------------------------- |
+| `display_label`       | `USDC per cNGN`                 | `USDC per EURC`                 | `USDC per MXNB`                 | `USDC per MXNB`                 |
+| `expiry_timestamp`    | `1798725600` (14:00 UTC)        | `1798729200` (15:00 UTC)        | `1798732800` (16:00 UTC)        | `1806508800` (16:00 UTC)        |
+| `sub_id`              | `1798725600`                    | `1798729200`                    | `1798732800`                    | `1806508800`                    |
+| `contract_multiplier` | `1000000`: 1,000,000 cNGN       | `1000`: 1,000 EURC              | `1000`: 1,000 MXNB              | `1000`: 1,000 MXNB              |
+| One unit of size      | 1,000 cNGN (0.001 contract)     | 1 EURC (0.001 contract)         | 1 MXNB (0.001 contract)         | 1 MXNB (0.001 contract)         |
+| `amount_scale`        | `1000000000000000` (1e15)       | `1000000000000000` (1e15)       | `1000000000000000` (1e15)       | `1000000000000000` (1e15)       |
+| `taker_fee_bps`       | `15`                            | `5`                             | `5`                             | `5`                             |
+| `maker_fee_bps`       | `0`                             | `0`                             | `0`                             | `0`                             |
+| Initial margin        | 25%                             | 15%                             | 15%                             | 15%                             |
+| Maintenance margin    | 15%                             | 10%                             | 10%                             | 10%                             |
 
 Discover series from `GET /markets` rather than hard-coding one. A new series gets a new
-identifier, a new `sub_id` and its own expiry.
+identifier, a new `sub_id` and its own expiry. `MXNB-31MAR27` expires on 2027-03-31; the others on 2026-12-31.
 
 ### The MXNB index
 
-`MXNB-31DEC26` settles against the Mexican peso, not against MXNB itself. Its index is Chainlink's
+The MXNB series, `MXNB-31DEC26` and `MXNB-31MAR27`, settle against the Mexican peso, not against MXNB itself. Their index is Chainlink's
 MXN / USD price feed on Base (`0x9e8Ee77c76d4fa41306056D1C3196AF5da1600bd`), read through
 `0x074C1E8E4B317915402aa8d2043a27B3B3a208d3` in USDC per MXN, with 18 decimals. MXNB's own price in
 the market can differ from it: about 1% in December 2026. The feed updates at least hourly. It is stale
@@ -72,7 +72,7 @@ decimals. An absent optional field could not be read, so treat it as unknown, no
 | Field                   | Meaning                                                                                          |
 | ----------------------- | ------------------------------------------------------------------------------------------------ |
 | `expiry_timestamp`      | Unix seconds the series expires and settles.                                                     |
-| `last_trade_time`       | Unix seconds after which no order is accepted and nothing fills: one hour before expiry on `cNGN-31DEC26`, 30 minutes on `EURC-31DEC26` and `MXNB-31DEC26`. |
+| `last_trade_time`       | Unix seconds after which no order is accepted and nothing fills: one hour before expiry on `cNGN-31DEC26`, 30 minutes on `EURC-31DEC26` and the MXNB series. |
 | `listed`, `settled`     | The series' state on its `FutureAsset`.                                                          |
 | `trading_open`          | Whether the matcher crosses orders. While it is `false`, orders are accepted and rest.           |
 | `trading_closed_reason` | Why `trading_open` is `false`, for example that the MarginEngine is paused.                      |
@@ -94,7 +94,7 @@ there. The off-chain order book is closed, and `POST /orders` answers `410`.
 
 The chain refuses a fill priced too far from the index. A fill must sit within `band_width` of
 `index_price`, so between `fill_band_low` and `fill_band_high`. On `cNGN-31DEC26` the band is 10%
-either side of the index. On `EURC-31DEC26` and `MXNB-31DEC26` it is 3%. Each narrows linearly over
+either side of the index. On `EURC-31DEC26` and the MXNB series it is 3%. Each narrows linearly over
 the last 14 days before expiry: to 1% on `cNGN-31DEC26`, and to 0.5% on the others.
 
 The venue applies the same test with the chain's own arithmetic:
@@ -112,11 +112,11 @@ Liquidations and the close-out at expiry move positions at the mark and are not 
 
 Margin is held under the MarginEngine in USDC cash, cNGN and EURC. USDC counts at par. cNGN counts at its
 base margin factor (`0.5`) and EURC at `0.9` (`0.72` toward initial margin), each valued at its index. MXNB is
-not collateral: margin for `MXNB-31DEC26` is held in the assets above. Futures margin is charged on the position's **notional
+not collateral: margin for the MXNB series is held in the assets above. Futures margin is charged on the position's **notional
 at the mark**, |contracts| × contract size × mark, so it moves with the price. It is gross, with no
 offset between series or against other positions:
 
-| Requirement        | `cNGN-31DEC26` | `EURC-31DEC26` | `MXNB-31DEC26` | What it means                                                         |
+| Requirement        | `cNGN-31DEC26` | `EURC-31DEC26` | MXNB series    | What it means                                                         |
 | ------------------ | -------------- | -------------- | -------------- | --------------------------------------------------------------------- |
 | Initial margin     | 25%            | 15%            | 15%            | What a new or larger position must leave in surplus.                  |
 | Maintenance margin | 15%            | 10%            | 10%            | What an open position must keep. Below it, the account is liquidated through the auction. |
@@ -141,7 +141,7 @@ short pays it.
   pays the gap. [`GET /fills`](/api-reference/endpoint/fills) reports the mark as `mark_price`
   and the VM as `vm_usdc`.
 * **At each mark.** The mark is pulled from a signed forward feed at most once an hour. Each update
-  may move at most 5% on `cNGN-31DEC26` and 2% on `EURC-31DEC26` and `MXNB-31DEC26`, and must sit inside the band around
+  may move at most 5% on `cNGN-31DEC26` and 2% on `EURC-31DEC26` and the MXNB series, and must sit inside the band around
   the index. The MarginEngine settles VM before every risk check, and anyone can trigger it for an
   account.
 * **At each settlement.** VM accrues at each mark and is realised into cash at each settlement.
@@ -152,11 +152,11 @@ short pays it.
 ## Settlement
 
 Trading stops at `last_trade_time`: one hour before expiry on `cNGN-31DEC26`, 30 minutes on
-`EURC-31DEC26` and `MXNB-31DEC26`. From then on only the MarginEngine moves
+`EURC-31DEC26` and the MXNB series. From then on only the MarginEngine moves
 positions, through liquidations and the close-out.
 
 The settlement price is the time-weighted average of the index over the fixing window: the last
-hour before expiry on `cNGN-31DEC26`, the last 30 minutes on `EURC-31DEC26` and `MXNB-31DEC26`. Each open position is closed out at it, and the final variation margin is paid
+hour before expiry on `cNGN-31DEC26`, the last 30 minutes on `EURC-31DEC26` and the MXNB series. Each open position is closed out at it, and the final variation margin is paid
 in USDC. If the fixing is incomplete, a fallback price may be set after 24 hours, within 2% of the
 samples' average.
 
