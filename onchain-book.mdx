@@ -28,11 +28,11 @@ Book: `0x22B2c34c49Cf124D2eb8303F76b480470f36D3D1`. Router: `0xd1AE597a70F15Ee90
 | `cNGN-31DEC26` | `2` | 15 bps | 1e-8 USDC | 0.02 contract | 2026-12-31 13:00 UTC |
 | `EURC-31DEC26` | `1` | 5 bps | 1e-6 USDC | 0.01 contract | 2026-12-31 14:30 UTC |
 | `MXNB-31DEC26` | `3` | 5 bps | 1e-6 USDC | 0.2 contract | 2026-12-31 15:30 UTC |
-| `MXNB-31MAR27` | `4` | 5 bps | 1e-6 USDC | 0.2 contract | 2027-03-31 15:30 UTC |
+| `MXNB-31MAR27` | `5` | 5 bps | 1e-7 USDC | 0.2 contract | 2027-03-31 15:30 UTC |
 
-`cNGN-31DEC26` and `EURC-31DEC26` trade in lots of 0.001 contract (`lotSize` 1e15). The MXNB series
-trade in lots of 0.1 contract, 100 MXNB (`lotSize` 1e17): every amount you send must be a multiple of
-it. Read the live parameters with
+Lots: 0.001 contract on cNGN and EURC (`lotSize` 1e15), 100 MXNB on `MXNB-31DEC26` (1e17), 10 MXNB on
+`MXNB-31MAR27` (1e16). Every amount must be a multiple of the lot. `MXNB-31MAR27` moved from market `4`
+(closed) to `5` on 2026-12-19. Read the live parameters with
 `markets(marketId)` on the book: the future, the MarginEngine, the sub id, the expiry, the last trade
 time, the tick and lot size, the taker fee rate (18 decimals) and whether the market is enabled.
 
@@ -59,10 +59,10 @@ A take is described by a `TakeOrder`:
 
 | Field | Meaning |
 | --- | --- |
-| `marketId` | The series' market id: `1` for EURC, `2` for cNGN, `3` for `MXNB-31DEC26`, `4` for `MXNB-31MAR27`. |
+| `marketId` | The series' market id: `1` for EURC, `2` for cNGN, `3` for `MXNB-31DEC26`, `5` for `MXNB-31MAR27`. |
 | `takerAccountId` | Your account. The transaction must come from its owner, or an address the owner approved. |
 | `isBuy` | `true` to buy (go long), `false` to sell (go short). |
-| `amount` | Size in position units: 1e18 is one contract. Rounded down to whole lots of the market's `lotSize`: 1e15 (0.001 contract) on cNGN and EURC, 1e17 (0.1 contract) on MXNB. |
+| `amount` | Size in position units: 1e18 is one contract. Rounded down to whole lots of the market's `lotSize`: 1e15 on cNGN and EURC, 1e17 on `MXNB-31DEC26`, 1e16 on `MXNB-31MAR27`. |
 | `limitPrice` | The worst price you accept, in USDC per unit of the base, 18 decimals. |
 | `minFill` | The take reverts if it fills less than this, in position units. Set it to `amount` for all or nothing. |
 | `maxFee` | The most the take may charge, in USDC, 18 decimals. It reverts with `OB_FeeTooHigh` above it. |

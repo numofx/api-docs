@@ -28,7 +28,7 @@ Sign an [`Action`](/signing) against the `Matching` domain:
 | `book` | `address` | `0x22B2c34c49Cf124D2eb8303F76b480470f36D3D1`. No other book is accepted. |
 | `marketId` | `uint256` | The series' market id on the book, from [`GET /book-depth`](/api-reference/endpoint/book-depth). |
 | `isBuy` | `bool` | `true` to buy, `false` to sell. |
-| `amount` | `uint256` | Position units: 1e18 is one contract. Rounded down to whole lots of the market's `lotSize`: 1e15 (0.001 contract) on cNGN and EURC, 1e17 (0.1 contract) on MXNB. |
+| `amount` | `uint256` | Position units: 1e18 is one contract. Rounded down to whole lots of the market's `lotSize`: 1e15 on cNGN and EURC, 1e17 on `MXNB-31DEC26`, 1e16 on `MXNB-31MAR27`. |
 | `limitPrice` | `uint256` | The worst price you accept, USDC per unit of the base, 18 decimals. |
 | `minFill` | `uint256` | The take reverts below this fill. Set it to `amount` for all or nothing. |
 | `maxFee` | `uint256` | The most the take may charge, USDC, 18 decimals. [Set it from `limitPrice`](/onchain-book#the-fee), never `0`. |
