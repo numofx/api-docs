@@ -2306,7 +2306,7 @@
           },
           "filled": {
             "type": "string",
-            "description": "How much of contracts the book fills now. Less than contracts when the curve runs out.",
+            "description": "How much of contracts the book fills now. Every row is whole lots, so less than contracts only when the curve runs out.",
             "example": "1"
           },
           "avg_price": {
